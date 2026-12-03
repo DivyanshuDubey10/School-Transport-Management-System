@@ -26,10 +26,12 @@ def with_psycopg2_retry(max_retries: int = 3, base_backoff_ms: int = 25, base_de
                 try:
                     return func(*args, **kwargs)
                 except Exception as e:
-                    pgcode = getattr(e, "pgcode", None)
+                    cause = getattr(e, "__cause__", None)
+                    pgcode = getattr(e, "pgcode", None) or getattr(cause, "pgcode", None)
                     is_conflict = (
-                        isinstance(e, (psycopg2.errors.SerializationFailure, psycopg2.errors.DeadlockDetected)) or
-                        pgcode in ("40001", "40P01")
+                        isinstance(e, (psycopg2.errors.SerializationFailure, psycopg2.errors.DeadlockDetected))
+                        or isinstance(cause, (psycopg2.errors.SerializationFailure, psycopg2.errors.DeadlockDetected))
+                        or pgcode in ("40001", "40P01")
                     )
                     if not is_conflict:
                         raise e

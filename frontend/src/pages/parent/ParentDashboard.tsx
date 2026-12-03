@@ -32,12 +32,12 @@ export default function ParentDashboard() {
     queryFn: getMyChildren,
   })
 
-  // Live Bus Tracking Query (polled every 3s when modal is open)
-  const activeBusId = trackingChild?.bus_id || 1
+  // Live Bus Tracking Query (polled every 3s when modal is open for a child with an assigned bus)
+  const activeBusId = trackingChild?.bus_id ?? null
   const { data: liveTracking } = useQuery<BusTrackingData>({
     queryKey: ['live-bus-tracking', activeBusId],
-    queryFn: () => getBusTracking(activeBusId),
-    enabled: trackingChild !== null,
+    queryFn: () => getBusTracking(activeBusId!),
+    enabled: trackingChild !== null && activeBusId !== null,
     refetchInterval: 3000,
   })
 
@@ -178,11 +178,13 @@ export default function ParentDashboard() {
                       <Button
                         size="sm"
                         variant="primary"
-                        onClick={() => setTrackingChild(c)}
+                        disabled={!c.bus_id}
+                        onClick={() => c.bus_id && setTrackingChild(c)}
                         leftIcon={<Navigation size={14} className="text-white" />}
-                        className="bg-gradient-to-r from-sky-500 to-blue-600 text-white font-semibold"
+                        className="bg-gradient-to-r from-sky-500 to-blue-600 text-white font-semibold disabled:opacity-50"
+                        title={!c.bus_id ? 'No bus assigned to this child route yet' : 'View live bus location'}
                       >
-                        Live Track Bus
+                        {c.bus_id ? 'Live Track Bus' : 'No Bus Assigned'}
                       </Button>
                       {hasBalance ? (
                         <Badge variant="danger">Due: ₹{c.fee_balance}</Badge>
@@ -301,7 +303,7 @@ export default function ParentDashboard() {
           {liveTracking?.is_stale && (
             <div className="p-2.5 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-800 flex items-center gap-2">
               <span>⚠️</span>
-              <span>Bus location is stale (last update was more than 30s ago). Vehicle may be in a low connectivity zone.</span>
+              <span>Bus location is stale (last update was more than 45s ago). Vehicle may be in a low connectivity zone.</span>
             </div>
           )}
 
@@ -313,18 +315,30 @@ export default function ParentDashboard() {
           )}
 
           {/* Interactive Leaflet Map */}
-          <LiveMap
-            center={
-              liveTracking
-                ? [liveTracking.latitude, liveTracking.longitude]
-                : [28.6139, 77.209]
-            }
-            zoom={14}
-            buses={liveTracking ? [liveTracking] : []}
-            waypoints={liveTracking?.waypoints || []}
-            highlightStopName={trackingChild?.pickup_point || undefined}
-            height="360px"
-          />
+          {(() => {
+            const hasRealCoords = Boolean(
+              liveTracking?.has_coordinates && liveTracking.latitude != null && liveTracking.longitude != null
+            )
+            const firstWaypoint = liveTracking?.waypoints?.[0]
+            const mapCenter: [number, number] = hasRealCoords
+              ? [liveTracking!.latitude!, liveTracking!.longitude!]
+              : firstWaypoint
+              ? [firstWaypoint.lat, firstWaypoint.lng]
+              : [28.6139, 77.209]
+
+            return (
+              <LiveMap
+                center={mapCenter}
+                hasExplicitCenter={hasRealCoords || Boolean(firstWaypoint)}
+                focusKey={activeBusId ?? 'none'}
+                zoom={14}
+                buses={liveTracking ? [liveTracking] : []}
+                waypoints={liveTracking?.waypoints || []}
+                highlightStopName={trackingChild?.pickup_point || undefined}
+                height="360px"
+              />
+            )
+          })()}
 
           <div className="flex items-center justify-between text-xs text-slate-400 pt-1">
             <span>Next stop: <b className="text-slate-700">{liveTracking?.next_stop || 'School Campus'}</b></span>

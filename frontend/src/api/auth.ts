@@ -17,6 +17,11 @@ export interface LoginResponse {
 }
 
 export async function login(payload: LoginPayload): Promise<LoginResponse> {
-  const { data } = await apiClient.post<LoginResponse>('/auth/login', payload)
+  const cleanPayload: LoginPayload = {
+    ...payload,
+    username: payload.username.trim(),
+    school_code: payload.school_code?.trim() || undefined,
+  }
+  const { data } = await apiClient.post<LoginResponse>('/auth/login', cleanPayload)
   return data
 }

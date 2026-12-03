@@ -8,7 +8,7 @@ import { Button } from '../../components/ui/Button'
 import { LoadingSpinner } from '../../components/ui/LoadingSpinner'
 
 export default function FleetMap() {
-  const [selectedBus, setSelectedBus] = useState<BusTrackingData | null>(null)
+  const [selectedBusId, setSelectedBusId] = useState<number | null>(null)
 
   // Fetch all bus locations, refresh every 3 seconds
   const { data: fleet, isLoading, refetch, isFetching } = useQuery({
@@ -18,13 +18,35 @@ export default function FleetMap() {
   })
 
   const buses = fleet?.buses ?? []
+  const selectedBus = selectedBusId !== null ? buses.find((b) => b.bus_id === selectedBusId) ?? null : null
   const activeBuses = buses.filter((b) => b.status === 'In Transit' || b.speed > 0)
 
-  // Focus map on selected bus or first active bus
-  const mapCenter: [number, number] = selectedBus
-    ? [selectedBus.latitude, selectedBus.longitude]
-    : activeBuses.length > 0
-    ? [activeBuses[0].latitude, activeBuses[0].longitude]
+  const selectedWithCoords =
+    selectedBus && selectedBus.has_coordinates && selectedBus.latitude != null && selectedBus.longitude != null
+      ? selectedBus
+      : null
+  const firstActiveWithCoords = activeBuses.find(
+    (b) => b.has_coordinates && b.latitude != null && b.longitude != null
+  )
+  const firstBusWithCoords = buses.find(
+    (b) => b.has_coordinates && b.latitude != null && b.longitude != null
+  )
+  const fallbackWaypoint = selectedBus?.waypoints?.[0] ?? buses.find((b) => b.waypoints?.length > 0)?.waypoints?.[0]
+
+  const hasExplicitCenter = Boolean(
+    selectedWithCoords || firstActiveWithCoords || firstBusWithCoords || fallbackWaypoint
+  )
+
+  const mapCenter: [number, number] = selectedWithCoords
+    ? [selectedWithCoords.latitude!, selectedWithCoords.longitude!]
+    : selectedBus && selectedBus.waypoints?.length > 0
+    ? [selectedBus.waypoints[0].lat, selectedBus.waypoints[0].lng]
+    : firstActiveWithCoords
+    ? [firstActiveWithCoords.latitude!, firstActiveWithCoords.longitude!]
+    : firstBusWithCoords
+    ? [firstBusWithCoords.latitude!, firstBusWithCoords.longitude!]
+    : fallbackWaypoint
+    ? [fallbackWaypoint.lat, fallbackWaypoint.lng]
     : [28.6139, 77.2090]
 
   return (
@@ -89,11 +111,13 @@ export default function FleetMap() {
           ) : (
             <LiveMap
               center={mapCenter}
+              hasExplicitCenter={hasExplicitCenter}
+              focusKey={selectedBusId ?? 'all'}
               zoom={selectedBus ? 15 : 13}
               buses={buses}
               waypoints={selectedBus?.waypoints || []}
               height="520px"
-              onBusClick={(b) => setSelectedBus(b)}
+              onBusClick={(b) => setSelectedBusId(b.bus_id)}
             />
           )}
 
@@ -113,7 +137,7 @@ export default function FleetMap() {
             </h3>
             {selectedBus && (
               <button
-                onClick={() => setSelectedBus(null)}
+                onClick={() => setSelectedBusId(null)}
                 className="text-xs text-sky-600 hover:underline font-semibold"
               >
                 Show All
@@ -134,7 +158,7 @@ export default function FleetMap() {
                 return (
                   <div
                     key={b.bus_id}
-                    onClick={() => setSelectedBus(b)}
+                    onClick={() => setSelectedBusId(b.bus_id)}
                     className={[
                       'p-4 rounded-2xl border transition-all cursor-pointer text-left',
                       isSelected

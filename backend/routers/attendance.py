@@ -6,7 +6,7 @@ import os
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 from dal import db_dal
-from middleware.auth_middleware import require_admin, require_driver, get_current_user
+from middleware.auth_middleware import require_admin, require_driver, get_current_user, get_school_id
 
 router = APIRouter(prefix="/attendance", tags=["Attendance"])
 
@@ -47,9 +47,10 @@ class StudentAttendanceHistory(BaseModel):
 def list_attendance(
     search: str = Query(default="", alias="search"),
     user: dict = Depends(require_admin),
+    school_id: int = Depends(get_school_id),
 ):
-    """Return all attendance records (admin only)."""
-    rows = db_dal.get_attendance_history_for_admin(search_query=search)
+    """Return attendance records for the caller's school (admin only)."""
+    rows = db_dal.get_attendance_history_for_admin(school_id=school_id, search_query=search)
     return [
         AttendanceAdminOut(
             date=str(r[0]),
@@ -63,10 +64,13 @@ def list_attendance(
 
 
 @router.get("/my-students", response_model=List[StudentForDriver])
-def my_students(user: dict = Depends(require_driver)):
+def my_students(
+    user: dict = Depends(require_driver),
+    school_id: int = Depends(get_school_id),
+):
     """Return the list of students on the driver's bus (driver only)."""
     bus_id = user.get("bus_id") or user.get("user_id")
-    rows = db_dal.get_students_by_bus(bus_id=bus_id)
+    rows = db_dal.get_students_by_bus(school_id=school_id, bus_id=bus_id)
     return [
         StudentForDriver(
             student_id=r[0],
@@ -81,15 +85,20 @@ def my_students(user: dict = Depends(require_driver)):
 
 
 @router.post("/mark", status_code=status.HTTP_201_CREATED)
-def mark_attendance(body: MarkAttendanceRequest, user: dict = Depends(require_driver)):
+def mark_attendance(
+    body: MarkAttendanceRequest,
+    user: dict = Depends(require_driver),
+    school_id: int = Depends(get_school_id),
+):
     """Mark attendance for students on the driver's bus for a given date (driver only)."""
     bus_id = user.get("bus_id") or user.get("user_id")
     failures = []
     for record in body.records:
-        if not db_dal.is_student_on_driver_bus(record.student_id, bus_id):
+        if not db_dal.is_student_on_driver_bus(record.student_id, bus_id, school_id=school_id):
             failures.append(record.student_id)
             continue
         ok = db_dal.mark_attendance(
+            school_id=school_id,
             student_id=record.student_id,
             bus_id=bus_id,
             date=body.date,
@@ -106,15 +115,19 @@ def mark_attendance(body: MarkAttendanceRequest, user: dict = Depends(require_dr
 
 
 @router.get("/student/{student_id}", response_model=List[StudentAttendanceHistory])
-def student_attendance_history(student_id: int, user: dict = Depends(get_current_user)):
+def student_attendance_history(
+    student_id: int,
+    user: dict = Depends(get_current_user),
+    school_id: int = Depends(get_school_id),
+):
     """
-    Return last 30 attendance records for a student.
-    Enforces object-level ownership:
-    - Admin: can view any student
+    Return last 30 attendance records for a student in the caller's school.
+    Enforces tenant scoping plus object-level ownership:
+    - Admin: can view any student in their school
     - Parent: can ONLY view their own children
     - Driver: can ONLY view students assigned to their bus
     """
-    student = db_dal.get_student_by_id(student_id)
+    student = db_dal.get_student_by_id(school_id=school_id, student_id=student_id)
     if not student:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student not found")
 
@@ -131,7 +144,7 @@ def student_attendance_history(student_id: int, user: dict = Depends(get_current
             )
     elif user_type == "driver":
         bus_id = user.get("bus_id") or user_id
-        if not db_dal.is_student_on_driver_bus(student_id, bus_id):
+        if not db_dal.is_student_on_driver_bus(student_id, bus_id, school_id=school_id):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="You do not have permission to view attendance for students not on your assigned bus.",
@@ -142,7 +155,7 @@ def student_attendance_history(student_id: int, user: dict = Depends(get_current
             detail="Unauthorized access.",
         )
 
-    rows = db_dal.get_attendance_history_for_student(student_id=student_id)
+    rows = db_dal.get_attendance_history_for_student(school_id=school_id, student_id=student_id)
     return [
         StudentAttendanceHistory(date=str(r[0]), attendance_status=r[1])
         for r in rows

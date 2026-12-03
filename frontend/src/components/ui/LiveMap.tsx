@@ -4,7 +4,9 @@ import 'leaflet/dist/leaflet.css'
 import type { BusTrackingData, Waypoint } from '../../api/tracking'
 
 interface LiveMapProps {
-  center?: [number, number]
+  center?: [number, number] | null
+  hasExplicitCenter?: boolean
+  focusKey?: string | number | null
   zoom?: number
   buses?: BusTrackingData[]
   waypoints?: Waypoint[]
@@ -13,7 +15,25 @@ interface LiveMapProps {
   onBusClick?: (bus: BusTrackingData) => void
 }
 
+function escapeHtml(value: unknown): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
+const GPS_QUALITY_STYLES: Record<string, string> = {
+  good: 'background: #DCFCE7; color: #166534;',
+  degraded: 'background: #FEF3C7; color: #92400E;',
+  poor: 'background: #FEE2E2; color: #991B1B;',
+  unknown: 'background: #F1F5F9; color: #475569;',
+  no_fix: 'background: #F1F5F9; color: #475569;',
+}
+
 function createBusIcon(busNumber: string, isMoving: boolean) {
+  const safeBusNumber = escapeHtml(busNumber)
   return L.divIcon({
     className: 'custom-bus-marker',
     html: `
@@ -27,7 +47,7 @@ function createBusIcon(busNumber: string, isMoving: boolean) {
           🚌
         </div>
         <div style="margin-top: 2px; background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(4px); color: white; padding: 2px 6px; border-radius: 6px; font-size: 10px; font-weight: 700; white-space: nowrap; border: 1px solid rgba(255,255,255,0.2); box-shadow: 0 2px 4px rgba(0,0,0,0.2);">
-          ${busNumber}
+          ${safeBusNumber}
         </div>
       </div>
     `,
@@ -37,6 +57,7 @@ function createBusIcon(busNumber: string, isMoving: boolean) {
 }
 
 function createStopIcon(name: string, isHighlighted: boolean) {
+  const safeName = escapeHtml(name)
   return L.divIcon({
     className: 'custom-stop-marker',
     html: `
@@ -51,7 +72,7 @@ function createStopIcon(name: string, isHighlighted: boolean) {
         }; padding: 1px 5px; border-radius: 4px; font-size: 9px; font-weight: 700; white-space: nowrap; border: 1px solid ${
       isHighlighted ? '#A7F3D0' : '#E2E8F0'
     }; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
-          ${name}
+          ${safeName}
         </div>
       </div>
     `,
@@ -61,6 +82,7 @@ function createStopIcon(name: string, isHighlighted: boolean) {
 }
 
 function createSchoolIcon(name: string) {
+  const safeName = escapeHtml(name)
   return L.divIcon({
     className: 'custom-school-marker',
     html: `
@@ -69,7 +91,7 @@ function createSchoolIcon(name: string) {
           🏫
         </div>
         <div style="margin-top: 2px; background: #1E1B4B; color: white; padding: 2px 6px; border-radius: 5px; font-size: 10px; font-weight: 700; white-space: nowrap;">
-          ${name}
+          ${safeName}
         </div>
       </div>
     `,
@@ -80,6 +102,8 @@ function createSchoolIcon(name: string) {
 
 export function LiveMap({
   center = [28.6139, 77.2090],
+  hasExplicitCenter,
+  focusKey,
   zoom = 13,
   buses = [],
   waypoints = [],
@@ -91,20 +115,24 @@ export function LiveMap({
   const mapInstanceRef = useRef<L.Map | null>(null)
   const markersLayerRef = useRef<L.LayerGroup | null>(null)
   const routeLayerRef = useRef<L.Polyline | null>(null)
+  const onBusClickRef = useRef(onBusClick)
+  onBusClickRef.current = onBusClick
 
-  // Initialize Map
+  const lastFocusKeyRef = useRef<string | number | null | undefined>(focusKey)
+  const centeredForFocusRef = useRef(false)
+
+  // Initialize Map once
   useEffect(() => {
     if (!mapContainerRef.current) return
 
-    // Prevent duplicate map instances
     if (!mapInstanceRef.current) {
+      const initialCenter: [number, number] = center ?? [28.6139, 77.2090]
       const map = L.map(mapContainerRef.current, {
-        center,
+        center: initialCenter,
         zoom,
         zoomControl: true,
       })
 
-      // Standard free OpenStreetMap tile layer
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '&copy; OpenStreetMap contributors',
         maxZoom: 19,
@@ -112,8 +140,8 @@ export function LiveMap({
 
       markersLayerRef.current = L.layerGroup().addTo(map)
       mapInstanceRef.current = map
+      centeredForFocusRef.current = hasExplicitCenter !== false
 
-      // Resize observer to ensure tile rendering on modal/tab switch
       const resizeTimer = setTimeout(() => {
         map.invalidateSize()
       }, 200)
@@ -122,16 +150,29 @@ export function LiveMap({
         clearTimeout(resizeTimer)
         map.remove()
         mapInstanceRef.current = null
+        centeredForFocusRef.current = false
       }
     }
   }, [])
 
-  // Update center & zoom if changed
+  // Only reposition viewport on explicit focusKey changes or first valid center arrival
   useEffect(() => {
-    if (mapInstanceRef.current && center) {
-      mapInstanceRef.current.setView(center, zoom, { animate: true })
+    const map = mapInstanceRef.current
+    if (!map) return
+
+    if (focusKey !== lastFocusKeyRef.current) {
+      lastFocusKeyRef.current = focusKey
+      centeredForFocusRef.current = false
     }
-  }, [center[0], center[1], zoom])
+
+    if (!centeredForFocusRef.current && center) {
+      const readyToCenter = hasExplicitCenter !== false
+      if (readyToCenter) {
+        map.setView(center, zoom, { animate: true })
+        centeredForFocusRef.current = true
+      }
+    }
+  }, [focusKey, center?.[0], center?.[1], zoom, hasExplicitCenter])
 
   // Update Layers (Buses, Waypoints, Polyline)
   useEffect(() => {
@@ -163,20 +204,21 @@ export function LiveMap({
       if (w.type === 'school') {
         icon = createSchoolIcon(w.name)
       }
+      const safeName = escapeHtml(w.name)
+      const safeType = w.type === 'school' ? 'School Campus' : 'Pickup Stop'
       const marker = L.marker([w.lat, w.lng], { icon })
       marker.bindPopup(`
         <div style="font-family: sans-serif; font-size: 12px; padding: 2px;">
-          <p style="font-weight: 700; color: #1E293B; margin: 0 0 4px 0;">${w.name}</p>
-          <p style="color: #64748B; margin: 0;">Type: <b>${w.type === 'school' ? 'School Campus' : 'Pickup Stop'}</b></p>
+          <p style="font-weight: 700; color: #1E293B; margin: 0 0 4px 0;">${safeName}</p>
+          <p style="color: #64748B; margin: 0;">Type: <b>${safeType}</b></p>
         </div>
       `)
       markersLayer.addLayer(marker)
     })
 
-    // 3. Add Bus markers
+    // 3. Add Bus markers (strictly skip buses with no real GPS coordinates)
     buses.forEach((b) => {
-      // Skip buses with no coordinates
-      if (!b.has_coordinates && b.status === 'Idle' && b.latitude === 28.6139 && b.longitude === 77.2090) {
+      if (!b.has_coordinates || b.latitude == null || b.longitude == null) {
         return
       }
 
@@ -198,32 +240,44 @@ export function LiveMap({
         markersLayer.addLayer(accuracyCircle)
       }
 
+      const qualityKey = (b.gps_quality || 'unknown').toLowerCase()
+      const qualityStyle = GPS_QUALITY_STYLES[qualityKey] || GPS_QUALITY_STYLES.unknown
+      const safeQualityLabel = escapeHtml(qualityKey.toUpperCase())
       const qualityBadge = b.gps_quality
-        ? `<span style="display: inline-block; padding: 1px 5px; border-radius: 4px; font-size: 9px; font-weight: 700; background: ${b.gps_quality === 'high' ? '#DCFCE7; color: #166534' : b.gps_quality === 'medium' ? '#E0F2FE; color: #075985' : '#FEF3C7; color: #92400E'};">${b.gps_quality.toUpperCase()}</span>`
+        ? `<span style="display: inline-block; padding: 1px 5px; border-radius: 4px; font-size: 9px; font-weight: 700; ${qualityStyle}">${safeQualityLabel}</span>`
         : ''
+
+      const safeBusNumber = escapeHtml(b.bus_number)
+      const safeDriverName = escapeHtml(b.driver_name)
+      const safeRouteName = escapeHtml(b.route_name)
+      const safeNextStop = escapeHtml(b.next_stop)
+      const safeStatus = escapeHtml(b.status)
+      const statusColor = b.status === 'In Transit' ? '#10B981' : '#64748B'
 
       marker.bindPopup(`
         <div style="font-family: sans-serif; font-size: 12px; min-width: 180px;">
           <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
             <div style="font-weight: 800; font-size: 13px; color: #0284C7;">
-              🚌 ${b.bus_number}
+              🚌 ${safeBusNumber}
             </div>
             ${b.is_stale ? '<span style="background: #FEF2F2; color: #991B1B; padding: 1px 5px; border-radius: 4px; font-size: 9px; font-weight: bold;">STALE</span>' : ''}
           </div>
           <div style="color: #334155; line-height: 1.4;">
-            <p style="margin: 2px 0;">Driver: <b>${b.driver_name}</b></p>
-            <p style="margin: 2px 0;">Route: <b>${b.route_name}</b></p>
-            <p style="margin: 2px 0;">Next Stop: <b>${b.next_stop}</b></p>
+            <p style="margin: 2px 0;">Driver: <b>${safeDriverName}</b></p>
+            <p style="margin: 2px 0;">Route: <b>${safeRouteName}</b></p>
+            <p style="margin: 2px 0;">Next Stop: <b>${safeNextStop}</b></p>
             <p style="margin: 2px 0;">Speed: <b>${Math.round(b.speed)} km/h</b></p>
             ${b.accuracy_metres ? `<p style="margin: 2px 0;">Accuracy: <b>±${Math.round(b.accuracy_metres)}m</b> ${qualityBadge}</p>` : ''}
-            <p style="margin: 2px 0;">Status: <span style="color: ${b.status === 'In Transit' ? '#10B981' : '#64748B'}; font-weight: 700;">${b.status}</span></p>
+            <p style="margin: 2px 0;">Status: <span style="color: ${statusColor}; font-weight: 700;">${safeStatus}</span></p>
           </div>
         </div>
       `)
 
-      if (onBusClick) {
-        marker.on('click', () => onBusClick(b))
-      }
+      marker.on('click', () => {
+        if (onBusClickRef.current) {
+          onBusClickRef.current(b)
+        }
+      })
 
       markersLayer.addLayer(marker)
     })
@@ -237,4 +291,3 @@ export function LiveMap({
     />
   )
 }
-

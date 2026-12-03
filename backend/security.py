@@ -1,10 +1,11 @@
 import os
 import hmac
+import ipaddress
 import secrets
 import bcrypt
 from datetime import datetime, timedelta, timezone
 from jose import JWTError, jwt
-from typing import Tuple
+from typing import Optional, Tuple
 
 
 def hash_password(plain_text_password: str) -> str:
@@ -136,3 +137,34 @@ def decode_token(token: str) -> dict:
         get_jwt_secret(),
         algorithms=[get_jwt_algorithm()]
     )
+
+
+def validate_ip_address(raw_ip: Optional[str]) -> Optional[str]:
+    """Validates and normalizes a raw IP string for INET columns, returning None if invalid."""
+    if not raw_ip or not isinstance(raw_ip, str):
+        return None
+    candidate = raw_ip.strip()
+    if not candidate:
+        return None
+    try:
+        return str(ipaddress.ip_address(candidate))
+    except ValueError:
+        return None
+
+
+def get_valid_audit_ip(request) -> Optional[str]:
+    """Extracts a validated IPv4/IPv6 client address from the request for audit logging."""
+    if request is None:
+        return None
+    headers = getattr(request, "headers", None)
+    if headers:
+        forwarded_for = headers.get("x-forwarded-for")
+        if forwarded_for:
+            first_hop = forwarded_for.split(",")[0].strip()
+            valid = validate_ip_address(first_hop)
+            if valid:
+                return valid
+    client = getattr(request, "client", None)
+    if client and getattr(client, "host", None):
+        return validate_ip_address(client.host)
+    return None

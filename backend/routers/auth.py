@@ -1,14 +1,14 @@
 import time
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field
-from typing import Optional, Literal
+from typing import Optional, Literal, Callable
 import sys
 import os
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 import security
 from dal import db_dal
-from middleware.auth_middleware import get_current_user, require_admin
+from middleware.auth_middleware import get_current_user, get_school_id, require_admin
 from middleware.rate_limiter import check_rate_limit, record_failed_login, clear_rate_limit, check_account_lockout
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
@@ -43,6 +43,7 @@ class AdminResetPasswordRequest(BaseModel):
 
 class ForgotPasswordRequest(BaseModel):
     username: str
+    school_code: Optional[str] = None
     user_type: Optional[Literal["admin", "parent", "driver"]] = None
 
 
@@ -51,13 +52,47 @@ class ResetPasswordWithTokenRequest(BaseModel):
     user_type: Literal["admin", "parent", "driver"]
     reset_token: str
     new_password: str
+    school_code: Optional[str] = None
 
 
-def _fetch_user(fetch_func, username: str, school_id: Optional[int]):
-    try:
-        return fetch_func(username, school_id=school_id)
-    except TypeError:
-        return fetch_func(username)
+def _get_client_ip(request: Request) -> str:
+    return request.client.host if request.client and request.client.host else "127.0.0.1"
+
+
+def _get_valid_audit_ip(request: Request) -> Optional[str]:
+    return security.get_valid_audit_ip(request)
+
+
+def _resolve_school_id(school_code: Optional[str], on_inactive: Optional[Callable[[], None]] = None) -> int:
+    env = os.getenv("ENVIRONMENT", "development").strip().lower()
+    code = (school_code or "").strip()
+    if not code:
+        if env == "production":
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="school_code is required in production environment.",
+            )
+        code = "DEFAULT"
+
+    school = db_dal.get_school_by_code(code)
+    if not school or not school[3]:  # is_active
+        if on_inactive:
+            on_inactive()
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid institution code or institution account is inactive.",
+        )
+    return school[0]
+
+
+def _update_user_password_hash(user_type: str, user_id: int, new_hash: str, school_id: int) -> bool:
+    if user_type == "admin":
+        return db_dal.set_admin_password_hash(user_id, new_hash, school_id)
+    if user_type == "parent":
+        return db_dal.set_parent_password_hash(user_id, new_hash, school_id)
+    if user_type == "driver":
+        return db_dal.set_driver_password_hash(user_id, new_hash, school_id)
+    return False
 
 
 @router.post("/login", response_model=LoginResponse)
@@ -67,7 +102,7 @@ def login(body: LoginRequest, request: Request):
     Uses strict bcrypt verification with transparent rehashing for any legacy unhashed accounts.
     Includes brute-force rate limiting and account lockout protection.
     """
-    client_ip = request.client.host if request.client and request.client.host else "127.0.0.1"
+    client_ip = _get_client_ip(request)
     username = body.username.strip()
     password = body.password.strip()
 
@@ -86,30 +121,13 @@ def login(body: LoginRequest, request: Request):
         )
 
     # 3. Resolve Tenant Institution
-    env = os.getenv("ENVIRONMENT", "development").strip().lower()
-    code = (body.school_code or "").strip()
-    if not code:
-        if env == "production":
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="school_code is required in production environment."
-            )
-        code = "DEFAULT"
-
-    school = db_dal.get_school_by_code(code)
-    if not school or not school[3]:  # is_active
-        record_failed_login(lockout_id)
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid institution code or institution account is inactive."
-        )
-    school_id = school[0]
+    school_id = _resolve_school_id(body.school_code, on_inactive=lambda: record_failed_login(lockout_id))
 
     req_role = body.user_type
 
     # 4. Try admin (if role is admin or unspecified)
     if req_role in (None, "admin"):
-        admin_row = _fetch_user(db_dal.get_admin_by_username, username, school_id)
+        admin_row = db_dal.get_admin_by_username(username, school_id=school_id)
         if admin_row:
             # admin_row: (admin_id, USERNAME, password, full_name, ...)
             admin_id, admin_user, stored_cred, full_name = admin_row[0], admin_row[1], admin_row[2], admin_row[3]
@@ -118,7 +136,7 @@ def login(body: LoginRequest, request: Request):
                 clear_rate_limit(lockout_id)
                 if needs_upgrade:
                     new_hash = security.hash_password(password)
-                    db_dal.set_admin_password_hash(admin_id, new_hash)
+                    db_dal.set_admin_password_hash(admin_id, new_hash, school_id)
 
                 token = security.create_access_token({
                     "user_id": admin_id,
@@ -142,7 +160,7 @@ def login(body: LoginRequest, request: Request):
 
     # 5. Try parent (if role is parent or unspecified)
     if req_role in (None, "parent"):
-        parent_row = _fetch_user(db_dal.get_parent_by_username, username, school_id)
+        parent_row = db_dal.get_parent_by_username(username, school_id=school_id)
         if parent_row:
             # parent_row: (parent_id, parent_name, phone, address, pickup_point, username, password, ...)
             p_id, p_name, _, _, _, p_user, stored_cred = (
@@ -153,7 +171,7 @@ def login(body: LoginRequest, request: Request):
                 clear_rate_limit(lockout_id)
                 if needs_upgrade:
                     new_hash = security.hash_password(password)
-                    db_dal.set_parent_password_hash(p_id, new_hash)
+                    db_dal.set_parent_password_hash(p_id, new_hash, school_id)
 
                 token = security.create_access_token({
                     "user_id": p_id,
@@ -178,7 +196,7 @@ def login(body: LoginRequest, request: Request):
 
     # 6. Try driver (bus table) (if role is driver or unspecified)
     if req_role in (None, "driver"):
-        driver_row = _fetch_user(db_dal.get_driver_by_username, username, school_id)
+        driver_row = db_dal.get_driver_by_username(username, school_id=school_id)
         if driver_row:
             # bus_row: (bus_id, bus_number, driver_name, driver_phone, capacity, route_id, username, password, ...)
             bus_id, _, driver_name, _, _, _, d_user, stored_cred = (
@@ -190,7 +208,7 @@ def login(body: LoginRequest, request: Request):
                 clear_rate_limit(lockout_id)
                 if needs_upgrade:
                     new_hash = security.hash_password(password)
-                    db_dal.set_driver_password_hash(bus_id, new_hash)
+                    db_dal.set_driver_password_hash(bus_id, new_hash, school_id)
 
                 token = security.create_access_token({
                     "user_id": bus_id,
@@ -219,9 +237,14 @@ def login(body: LoginRequest, request: Request):
 
 
 @router.post("/change-password")
-def change_password(body: ChangePasswordRequest, current_user: dict = Depends(get_current_user)):
+def change_password(
+    body: ChangePasswordRequest,
+    request: Request,
+    current_user: dict = Depends(get_current_user),
+    school_id: int = Depends(get_school_id),
+):
     """
-    Allow any authenticated user to securely change their own password.
+    Allow any authenticated user to securely change their own password within their school tenant.
     Requires existing password verification and enforces password complexity.
     """
     user_type = current_user.get("user_type")
@@ -232,63 +255,82 @@ def change_password(body: ChangePasswordRequest, current_user: dict = Depends(ge
     if not is_strong:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=err_msg)
 
-    # 2. Verify current password
+    # 2. Verify current password (scoped to school_id)
     stored_hash = None
     if user_type == "admin":
-        row = db_dal.get_admin_by_id(user_id)
+        row = db_dal.get_admin_by_id(user_id, school_id=school_id)
         if row:
             stored_hash = row[2]
     elif user_type == "parent":
-        row = db_dal.get_parent_by_id(user_id)
+        row = db_dal.get_parent_by_id(user_id, school_id=school_id)
         if row:
             stored_hash = row[6]
     elif user_type == "driver":
-        row = db_dal.get_bus_by_id(user_id)
+        row = db_dal.get_bus_by_id(user_id, school_id=school_id)
         if row:
             stored_hash = row[7]
 
     if not stored_hash or not security.verify_password(body.current_password, stored_hash):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Current password is incorrect.")
 
-    # 3. Hash and store new password
+    # 3. Hash and store new password (scoped to school_id)
     new_hash = security.hash_password(body.new_password)
-    updated = False
-    if user_type == "admin":
-        updated = db_dal.set_admin_password_hash(user_id, new_hash)
-    elif user_type == "parent":
-        updated = db_dal.set_parent_password_hash(user_id, new_hash)
-    elif user_type == "driver":
-        updated = db_dal.set_driver_password_hash(user_id, new_hash)
+    updated = _update_user_password_hash(user_type, user_id, new_hash, school_id)
 
     if not updated:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to update password.")
 
-    # 4. Invalidate any active password reset tokens
-    db_dal.clear_all_password_reset_tokens(user_type, user_id)
+    # 4. Invalidate any active password reset tokens for this user
+    db_dal.clear_all_password_reset_tokens(user_type, user_id, school_id=school_id)
+
+    db_dal.log_audit_event(
+        school_id=school_id,
+        actor_type=user_type,
+        actor_id=user_id,
+        actor_username=current_user.get("username"),
+        action="auth.change_password",
+        target_table="bus" if user_type == "driver" else user_type,
+        target_id=user_id,
+        ip_address=security.get_valid_audit_ip(request),
+    )
 
     return {"status": "success", "message": "Password changed successfully."}
 
 
 @router.post("/admin/reset-password")
-def admin_reset_password(body: AdminResetPasswordRequest, current_user: dict = Depends(require_admin)):
+def admin_reset_password(
+    body: AdminResetPasswordRequest,
+    request: Request,
+    current_user: dict = Depends(require_admin),
+    school_id: int = Depends(get_school_id),
+):
     """
-    Allows a school administrator to safely reset credentials for any student's parent or driver.
+    Allows a school administrator to safely reset credentials strictly for users in their own school.
+    Invalidates active reset tokens and writes an audit log entry.
     """
     is_strong, err_msg = security.validate_password_strength(body.new_password)
     if not is_strong:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=err_msg)
 
     new_hash = security.hash_password(body.new_password)
-    updated = False
-    if body.user_type == "admin":
-        updated = db_dal.set_admin_password_hash(body.user_id, new_hash)
-    elif body.user_type == "parent":
-        updated = db_dal.set_parent_password_hash(body.user_id, new_hash)
-    elif body.user_type == "driver":
-        updated = db_dal.set_driver_password_hash(body.user_id, new_hash)
+    updated = _update_user_password_hash(body.user_type, body.user_id, new_hash, school_id)
 
     if not updated:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User record not found or update failed.")
+
+    db_dal.clear_all_password_reset_tokens(body.user_type, body.user_id, school_id=school_id)
+
+    db_dal.log_audit_event(
+        school_id=school_id,
+        actor_type="admin",
+        actor_id=current_user.get("user_id"),
+        actor_username=current_user.get("username"),
+        action="admin.reset_password",
+        target_table="bus" if body.user_type == "driver" else body.user_type,
+        target_id=body.user_id,
+        detail={"target_user_type": body.user_type},
+        ip_address=_get_valid_audit_ip(request),
+    )
 
     return {"status": "success", "message": f"Password for {body.user_type} (ID {body.user_id}) reset successfully."}
 
@@ -296,28 +338,34 @@ def admin_reset_password(body: AdminResetPasswordRequest, current_user: dict = D
 @router.post("/forgot-password")
 def forgot_password(body: ForgotPasswordRequest, request: Request):
     """
-    Generates a secure, time-limited reset token for an account.
+    Generates a secure, time-limited reset token for an account within a specific school tenant.
     Valid for 15 minutes.
     Generic response is returned to prevent user enumeration attacks.
     Reset tokens are NEVER returned in API responses or logs.
     """
-    client_ip = request.client.host if request.client and request.client.host else "127.0.0.1"
+    client_ip = _get_client_ip(request)
     check_rate_limit(f"forgot_pwd:{client_ip}", max_requests=5, window_seconds=300, block_duration_seconds=600)
 
+    school_id = _resolve_school_id(body.school_code)
+
     username = body.username.strip()
+    req_role = body.user_type
     user_info = None
 
-    admin_row = db_dal.get_admin_by_username(username)
-    if admin_row:
-        user_info = ("admin", admin_row[0])
-    else:
-        parent_row = db_dal.get_parent_by_username(username)
+    if req_role in (None, "admin"):
+        admin_row = db_dal.get_admin_by_username(username, school_id=school_id)
+        if admin_row:
+            user_info = ("admin", admin_row[0])
+
+    if not user_info and req_role in (None, "parent"):
+        parent_row = db_dal.get_parent_by_username(username, school_id=school_id)
         if parent_row:
             user_info = ("parent", parent_row[0])
-        else:
-            driver_row = db_dal.get_driver_by_username(username)
-            if driver_row:
-                user_info = ("driver", driver_row[0])
+
+    if not user_info and req_role in (None, "driver"):
+        driver_row = db_dal.get_driver_by_username(username, school_id=school_id)
+        if driver_row:
+            user_info = ("driver", driver_row[0])
 
     # Consistent generic response whether user exists or not (preventing enumeration)
     generic_msg = "If an account with that username exists, password reset instructions have been generated."
@@ -325,7 +373,7 @@ def forgot_password(body: ForgotPasswordRequest, request: Request):
         u_type, u_id = user_info
         token = security.generate_secure_token()
         expiry = int(time.time()) + 900  # 15 minutes
-        db_dal.save_password_reset_token(u_type, u_id, token, expiry)
+        db_dal.save_password_reset_token(u_type, u_id, token, expiry, school_id=school_id)
         # Out-of-band email/SMS dispatch would occur here in production.
         # Credentials and tokens are NEVER returned in response or logs.
 
@@ -336,54 +384,70 @@ def forgot_password(body: ForgotPasswordRequest, request: Request):
 
 
 @router.post("/reset-password")
-def reset_password_with_token(body: ResetPasswordWithTokenRequest):
+def reset_password_with_token(body: ResetPasswordWithTokenRequest, request: Request):
     """
-    Resets an account password using a valid, unexpired reset token.
-    Enforces single-use token lifecycle: all reset tokens are invalidated upon use.
+    Resets an account password using a valid, unexpired, tenant-scoped reset token.
+    Enforces rate limiting and single-use token lifecycle.
     """
+    client_ip = _get_client_ip(request)
+    username = body.username.strip()
+    check_rate_limit(
+        f"reset_pwd:{client_ip}:{username.lower()}",
+        max_requests=5,
+        window_seconds=300,
+        block_duration_seconds=300,
+    )
+
+    school_id = _resolve_school_id(body.school_code)
+
     # 1. Validate password strength
     is_strong, err_msg = security.validate_password_strength(body.new_password)
     if not is_strong:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=err_msg)
 
-    # 2. Look up user
+    # 2. Look up user scoped by school_id
     user_id = None
     if body.user_type == "admin":
-        row = db_dal.get_admin_by_username(body.username)
+        row = db_dal.get_admin_by_username(username, school_id=school_id)
         if row:
             user_id = row[0]
     elif body.user_type == "parent":
-        row = db_dal.get_parent_by_username(body.username)
+        row = db_dal.get_parent_by_username(username, school_id=school_id)
         if row:
             user_id = row[0]
     elif body.user_type == "driver":
-        row = db_dal.get_driver_by_username(body.username)
+        row = db_dal.get_driver_by_username(username, school_id=school_id)
         if row:
             user_id = row[0]
 
     if not user_id:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired reset token.")
 
-    # 3. Verify token
+    # 3. Verify token (scoped by school_id)
     now_ts = int(time.time())
-    is_valid_token = db_dal.verify_password_reset_token(body.user_type, user_id, body.reset_token, now_ts)
+    is_valid_token = db_dal.verify_password_reset_token(body.user_type, user_id, body.reset_token, now_ts, school_id=school_id)
     if not is_valid_token:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired reset token.")
 
-    # 4. Hash and save new password
+    # 4. Hash and save new password (scoped by school_id)
     new_hash = security.hash_password(body.new_password)
-    updated = False
-    if body.user_type == "admin":
-        updated = db_dal.set_admin_password_hash(user_id, new_hash)
-    elif body.user_type == "parent":
-        updated = db_dal.set_parent_password_hash(user_id, new_hash)
-    elif body.user_type == "driver":
-        updated = db_dal.set_driver_password_hash(user_id, new_hash)
+    updated = _update_user_password_hash(body.user_type, user_id, new_hash, school_id)
 
     # 5. Invalidate used token and any other active reset tokens for this user
-    db_dal.clear_all_password_reset_tokens(body.user_type, user_id)
+    db_dal.clear_all_password_reset_tokens(body.user_type, user_id, school_id=school_id)
 
     if not updated:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to reset password.")
+
+    db_dal.log_audit_event(
+        school_id=school_id,
+        actor_type=body.user_type,
+        actor_id=user_id,
+        actor_username=username,
+        action="auth.reset_password",
+        target_table="bus" if body.user_type == "driver" else body.user_type,
+        target_id=user_id,
+        ip_address=security.get_valid_audit_ip(request),
+    )
 
     return {"status": "success", "message": "Password reset successfully. You may now log in with your new password."}

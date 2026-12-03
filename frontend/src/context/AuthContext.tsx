@@ -9,6 +9,7 @@ export interface AuthUser {
   bus_id?: number
   parent_id?: number
   school_id?: number
+  school_code?: string
 }
 
 export interface AuthContextValue {
@@ -56,6 +57,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         user_type,
         name,
         school_id,
+        school_code: payload.school_code?.trim() || undefined,
         bus_id: user_type === 'driver' ? user_id : undefined,
         parent_id: user_type === 'parent' ? user_id : undefined,
       }

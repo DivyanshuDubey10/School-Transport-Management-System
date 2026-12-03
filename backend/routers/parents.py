@@ -6,8 +6,8 @@ import os
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 import security
-from dal import db_dal
-from middleware.auth_middleware import require_admin, require_parent
+from dal import db_dal, DELETE_DELETED, DELETE_RESTRICTED
+from middleware.auth_middleware import require_admin, require_parent, get_school_id
 
 router = APIRouter(prefix="/parents", tags=["Parents"])
 
@@ -63,9 +63,10 @@ class ChildOut(BaseModel):
 def list_parents(
     search: str = Query(default="", alias="search"),
     user: dict = Depends(require_admin),
+    school_id: int = Depends(get_school_id),
 ):
-    """List all parents (admin only)."""
-    rows = db_dal.get_all_parents(search_query=search)
+    """List parents in the caller's school (admin only)."""
+    rows = db_dal.get_all_parents(school_id=school_id, search_query=search)
     return [
         ParentOut(
             id=r[0],
@@ -82,11 +83,16 @@ def list_parents(
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
-def create_parent(body: ParentCreate, user: dict = Depends(require_admin)):
-    """Add a new parent with a hashed password (admin only)."""
+def create_parent(
+    body: ParentCreate,
+    user: dict = Depends(require_admin),
+    school_id: int = Depends(get_school_id),
+):
+    """Add a new parent with a hashed password to the caller's school (admin only)."""
     p_name = body.parent_name or body.name or ""
     hashed = security.hash_password(body.password)
     ok = db_dal.add_parent(
+        school_id=school_id,
         name=p_name,
         phone=body.phone,
         address=body.address,
@@ -100,10 +106,16 @@ def create_parent(body: ParentCreate, user: dict = Depends(require_admin)):
 
 
 @router.put("/{parent_id}")
-def update_parent(parent_id: int, body: ParentUpdate, user: dict = Depends(require_admin)):
-    """Update a parent's details (admin only)."""
+def update_parent(
+    parent_id: int,
+    body: ParentUpdate,
+    user: dict = Depends(require_admin),
+    school_id: int = Depends(get_school_id),
+):
+    """Update a parent's details in the caller's school (admin only)."""
     p_name = body.parent_name or body.name or ""
     ok = db_dal.update_parent(
+        school_id=school_id,
         parent_id=parent_id,
         name=p_name,
         phone=body.phone,
@@ -117,19 +129,31 @@ def update_parent(parent_id: int, body: ParentUpdate, user: dict = Depends(requi
 
 
 @router.delete("/{parent_id}", status_code=status.HTTP_200_OK)
-def delete_parent(parent_id: int, user: dict = Depends(require_admin)):
-    """Delete a parent and their associated students (admin only)."""
-    ok = db_dal.delete_parent(parent_id=parent_id)
-    if not ok:
+def delete_parent(
+    parent_id: int,
+    user: dict = Depends(require_admin),
+    school_id: int = Depends(get_school_id),
+):
+    """Delete a parent and their associated students in the caller's school (admin only)."""
+    result = db_dal.delete_parent(school_id=school_id, parent_id=parent_id)
+    if result == DELETE_RESTRICTED:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Parent cannot be deleted because related records still reference it.",
+        )
+    if result != DELETE_DELETED:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Parent not found")
     return {"message": "Parent deleted successfully"}
 
 
 @router.get("/my-children", response_model=List[ChildOut])
-def my_children(user: dict = Depends(require_parent)):
+def my_children(
+    user: dict = Depends(require_parent),
+    school_id: int = Depends(get_school_id),
+):
     """Return children records for the currently logged-in parent."""
     parent_id = user.get("parent_id") or user.get("user_id")
-    rows = db_dal.get_parent_dashboard_students(parent_id=parent_id)
+    rows = db_dal.get_parent_dashboard_students(school_id=school_id, parent_id=parent_id)
     return [
         ChildOut(
             id=r[0],

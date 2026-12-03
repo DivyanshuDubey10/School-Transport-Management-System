@@ -6,13 +6,15 @@ import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
 
 export default function Login() {
+  const isDemoMode = import.meta.env.VITE_ENABLE_DEMO_LOGIN === 'true' || import.meta.env.DEV
   const { login, token, user } = useAuth()
+  const [schoolCode, setSchoolCode] = useState(isDemoMode ? 'DEFAULT' : '')
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
-  const [errors, setErrors] = useState<{ username?: string; password?: string }>({})
+  const [errors, setErrors] = useState<{ schoolCode?: string; username?: string; password?: string }>({})
 
   if (token && user) {
     if (user.user_type === 'admin')  return <Navigate to="/admin/dashboard" replace />
@@ -21,7 +23,8 @@ export default function Login() {
   }
 
   const validate = () => {
-    const e: { username?: string; password?: string } = {}
+    const e: { schoolCode?: string; username?: string; password?: string } = {}
+    if (!schoolCode.trim()) e.schoolCode = 'School code is required'
     if (!username.trim()) e.username = 'Username is required'
     if (!password) e.password = 'Password is required'
     setErrors(e)
@@ -29,6 +32,7 @@ export default function Login() {
   }
 
   const fillDemoAccount = (u: string, p: string) => {
+    setSchoolCode('DEFAULT')
     setUsername(u)
     setPassword(p)
     setError(null)
@@ -41,15 +45,21 @@ export default function Login() {
     setError(null)
     setIsLoading(true)
     try {
-      await login({ username: username.trim(), password: password.trim() })
+      await login({
+        school_code: schoolCode.trim(),
+        username: username.trim(),
+        password: password.trim(),
+      })
     } catch (err: unknown) {
       const resp = (err as { response?: { status?: number; data?: { detail?: string } } })?.response
       let msg = resp?.data?.detail
       if (!msg) {
         if (!resp) {
-          msg = 'Unable to connect to backend. Render free tier takes ~30s to wake up on first load — please wait a moment and click Sign In again.'
+          msg = 'Unable to connect to backend server. Please wait a moment and try again.'
         } else if (resp.status === 401) {
-          msg = 'Invalid username or password. Click one of the demo buttons below to auto-fill valid credentials.'
+          msg = isDemoMode
+            ? 'Invalid school code, username, or password. Click one of the demo buttons below to auto-fill valid credentials.'
+            : 'Invalid school code, username, or password.'
         } else {
           msg = `Server status ${resp.status}. Please try again.`
         }
@@ -144,6 +154,16 @@ export default function Login() {
 
               <form onSubmit={handleSubmit} className="space-y-4" noValidate>
                 <Input
+                  label="School Code"
+                  type="text"
+                  value={schoolCode}
+                  onChange={(e) => { setSchoolCode(e.target.value); setErrors((p) => ({ ...p, schoolCode: undefined })) }}
+                  placeholder="Enter your school institution code"
+                  error={errors.schoolCode}
+                  autoComplete="organization"
+                  autoFocus={!isDemoMode}
+                />
+                <Input
                   label="Username"
                   type="text"
                   value={username}
@@ -151,7 +171,7 @@ export default function Login() {
                   placeholder="e.g. admin or parent"
                   error={errors.username}
                   autoComplete="username"
-                  autoFocus
+                  autoFocus={isDemoMode}
                 />
                 <Input
                   label="Password"
@@ -176,75 +196,76 @@ export default function Login() {
             <div className="bg-slate-50 px-8 py-3.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
               <span className="flex items-center gap-1.5">
                 <ShieldCheck size={14} className="text-emerald-500" />
-                Live Demo Environment
+                {isDemoMode ? 'Live Demo Environment' : 'Secure Multi-Tenant Portal'}
               </span>
               <span className="font-mono text-[11px] text-slate-400">PostgreSQL + FastAPI</span>
             </div>
           </div>
 
-          {/* Quick Demo Credentials Autofill */}
-          <div className="mt-5 p-4 bg-white rounded-2xl border border-slate-200/80 shadow-sm">
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-bold text-slate-600 uppercase tracking-wider flex items-center gap-1.5">
-                <UserCheck size={14} className="text-sky-500" />
-                Quick Demo Login
-              </span>
-              <span className="text-[11px] text-sky-600 font-medium">Click to fill</span>
+          {isDemoMode && (
+            <div className="mt-5 p-4 bg-white rounded-2xl border border-slate-200/80 shadow-sm">
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-xs font-bold text-slate-600 uppercase tracking-wider flex items-center gap-1.5">
+                  <UserCheck size={14} className="text-sky-500" />
+                  Quick Demo Login
+                </span>
+                <span className="text-[11px] text-sky-600 font-medium">Click to fill</span>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2 text-center">
+                <button
+                  type="button"
+                  onClick={() => fillDemoAccount('admin', 'admin123')}
+                  className={`group rounded-xl border p-2.5 transition-all text-left ${
+                    username === 'admin'
+                      ? 'border-sky-500 bg-sky-50 shadow-sm'
+                      : 'border-slate-200 hover:border-sky-300 hover:bg-sky-50/50'
+                  }`}
+                >
+                  <div className="text-xs font-bold text-sky-700 flex items-center justify-between">
+                    Admin
+                    <span className="w-1.5 h-1.5 rounded-full bg-sky-500" />
+                  </div>
+                  <div className="text-[10px] text-slate-500 font-mono mt-0.5">admin</div>
+                  <div className="text-[10px] text-slate-400 font-mono">admin123</div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => fillDemoAccount('parent', 'parent123')}
+                  className={`group rounded-xl border p-2.5 transition-all text-left ${
+                    username === 'parent'
+                      ? 'border-emerald-500 bg-emerald-50 shadow-sm'
+                      : 'border-slate-200 hover:border-emerald-300 hover:bg-emerald-50/50'
+                  }`}
+                >
+                  <div className="text-xs font-bold text-emerald-700 flex items-center justify-between">
+                    Parent
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                  </div>
+                  <div className="text-[10px] text-slate-500 font-mono mt-0.5">parent</div>
+                  <div className="text-[10px] text-slate-400 font-mono">parent123</div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => fillDemoAccount('driver', 'driver123')}
+                  className={`group rounded-xl border p-2.5 transition-all text-left ${
+                    username === 'driver'
+                      ? 'border-amber-500 bg-amber-50 shadow-sm'
+                      : 'border-slate-200 hover:border-amber-300 hover:bg-amber-50/50'
+                  }`}
+                >
+                  <div className="text-xs font-bold text-amber-700 flex items-center justify-between">
+                    Driver
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                  </div>
+                  <div className="text-[10px] text-slate-500 font-mono mt-0.5">driver</div>
+                  <div className="text-[10px] text-slate-400 font-mono">driver123</div>
+                </button>
+              </div>
             </div>
-
-            <div className="grid grid-cols-3 gap-2 text-center">
-              <button
-                type="button"
-                onClick={() => fillDemoAccount('admin', 'admin123')}
-                className={`group rounded-xl border p-2.5 transition-all text-left ${
-                  username === 'admin'
-                    ? 'border-sky-500 bg-sky-50 shadow-sm'
-                    : 'border-slate-200 hover:border-sky-300 hover:bg-sky-50/50'
-                }`}
-              >
-                <div className="text-xs font-bold text-sky-700 flex items-center justify-between">
-                  Admin
-                  <span className="w-1.5 h-1.5 rounded-full bg-sky-500" />
-                </div>
-                <div className="text-[10px] text-slate-500 font-mono mt-0.5">admin</div>
-                <div className="text-[10px] text-slate-400 font-mono">admin123</div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => fillDemoAccount('parent', 'parent123')}
-                className={`group rounded-xl border p-2.5 transition-all text-left ${
-                  username === 'parent'
-                    ? 'border-emerald-500 bg-emerald-50 shadow-sm'
-                    : 'border-slate-200 hover:border-emerald-300 hover:bg-emerald-50/50'
-                }`}
-              >
-                <div className="text-xs font-bold text-emerald-700 flex items-center justify-between">
-                  Parent
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                </div>
-                <div className="text-[10px] text-slate-500 font-mono mt-0.5">parent</div>
-                <div className="text-[10px] text-slate-400 font-mono">parent123</div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => fillDemoAccount('driver', 'driver123')}
-                className={`group rounded-xl border p-2.5 transition-all text-left ${
-                  username === 'driver'
-                    ? 'border-amber-500 bg-amber-50 shadow-sm'
-                    : 'border-slate-200 hover:border-amber-300 hover:bg-amber-50/50'
-                }`}
-              >
-                <div className="text-xs font-bold text-amber-700 flex items-center justify-between">
-                  Driver
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                </div>
-                <div className="text-[10px] text-slate-500 font-mono mt-0.5">driver</div>
-                <div className="text-[10px] text-slate-400 font-mono">driver123</div>
-              </button>
-            </div>
-          </div>
+          )}
         </div>
       </div>
     </div>

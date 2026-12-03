@@ -1,175 +1,139 @@
-# 🚌 School Transport Management System (NeoYatra)
+# NeoYatra — Multi-Tenant School Transport Management System
 
-A full-stack web application built to manage school bus transport, student routes, attendance, and live bus location tracking.
+A full-stack multi-tenant web application built to manage school bus transport, student routes, daily attendance, pickup change requests, and live GPS bus tracking.
 
-I built this project using **React + TypeScript** for the frontend and **FastAPI + PostgreSQL** for the backend as part of my BCA coursework / portfolio.
-
----
-
-## 💡 Why I Made This
-
-In many schools, managing bus routes, tracking student attendance, and updating parents about bus locations is either done on paper or with complicated phone calls. 
-
-I wanted to make a clean, modern web app where:
-1. **Admins** can manage students, parents, buses, routes, and view everything on a dashboard.
-2. **Parents** can see their child's bus details, fee balance, and track the bus live on an interactive map.
-3. **Drivers** can mark daily student attendance (present/absent) and start a live trip that broadcasts the bus's location.
+Built with **React 18 + TypeScript + Vite** for the frontend and **FastAPI + PostgreSQL + Alembic** for the backend.
 
 ---
 
-## ✨ Features
+## Core Capabilities
 
-### 1. 🔐 User Roles & Login
-- Single login screen with automatic redirection based on role:
-  - **Admin** (`admin / admin123`)
-  - **Parent** (`parent1 / password123`)
-  - **Driver** (login with bus username & password)
-- Secure password hashing using `bcrypt` and session tokens using `JWT`.
+### 1. Multi-Tenant Authentication & Role Portals
+- School-scoped login (`school_code`, defaulting to `DEFAULT` only in non-production; required when `ENVIRONMENT=production`):
+  - **Admin Portal**: manage students, parents, buses, routes, pickup requests, dashboard KPIs, fleet map, and user password resets.
+  - **Parent Portal**: view assigned child transport details, fee status, attendance history, live bus tracking map, and submit pickup change requests.
+  - **Driver Portal**: view assigned bus students, mark daily Present/Absent attendance, start/stop trips, and broadcast live GPS telemetry.
+- Security controls: `bcrypt` password hashing (12 rounds), HS256 JWT bearer tokens, rate limiting & account lockout, fail-closed tenant verification, and SHA-256 single-use password reset tokens.
 
-### 2. 📍 Live Bus Tracking (Free OpenStreetMap & Leaflet)
-- No paid Google Maps API keys required — uses free OpenStreetMap and Leaflet.
-- **Admin Fleet Map**: View all school buses on the city map in real-time.
-- **Parent View**: Parents can click "Live Track Bus" to see where the bus currently is and watch it approach their designated pickup stop.
-- **Driver Trip Mode**: Drivers can click "Start Trip" to broadcast their live location (supports real GPS or an automatic simulator for testing on a laptop).
+### 2. Live Bus Tracking (Leaflet + OpenStreetMap)
+- Uses OpenStreetMap + Leaflet (`LiveMap`) with HTML-escaped popups/markers.
+- **Admin Fleet Map**: monitors all school buses, route waypoints, and GPS quality/staleness indicators (>45s UTC threshold).
+- **Parent Tracking**: tracks an assigned child's bus once coordinates exist (displays waiting status until an active GPS fix arrives).
+- **Driver Trip Mode**: broadcasts device coordinates via the browser Geolocation API (`navigator.geolocation.watchPosition`) over HTTPS/localhost when the driver tab stays active in the foreground, using monotonic `trip_sequence` ordering and idempotent `client_event_id` telemetry ingestion (`POST /api/v1/tracking/event`). *(Backgrounded tabs or locked mobile screens may pause browser geolocation until foregrounded.)*
 
-### 3. 👨‍🎓 Student & Route Management
-- Add, edit, and delete student records.
-- Link each student to their parent and an assigned bus route.
-- Track transport fee payments (Paid vs. Pending).
-
-### 4. 📅 Attendance Tracker
-- Drivers can mark students as **Present** or **Absent** when they board the bus.
-- Bulk "Mark All Present" button for busy mornings.
-- Parents can view their child's attendance history.
-
-### 5. 🔄 Pickup Change Requests
-- Parents can submit an online request if they need their child picked up from a different stop.
-- Admins can approve or reject requests with one click.
+### 3. Student, Parent, Bus, Route & Attendance Operations
+- Tenant-isolated CRUD across schools (`school_id` scoped in DAL queries and database foreign keys).
+- Daily bus attendance tracking and student-level history views.
+- Pickup change request workflow (`Pending` -> `Approved` / `Rejected`) with audit logging.
 
 ---
 
-## 🛠️ Tech Stack Used
+## Tech Stack & Database Schema
 
-- **Frontend**:
-  - React 18 with TypeScript
-  - Vite (fast build tool)
-  - Tailwind CSS (styling)
-  - Leaflet + OpenStreetMap (interactive maps)
-  - TanStack Query (API data fetching & caching)
-  - Recharts (dashboard charts)
-  - Lucide Icons
-- **Backend**:
-  - Python 3
-  - FastAPI (REST API framework)
-  - Uvicorn (ASGI web server)
-  - PostgreSQL with `psycopg2`
-  - JWT (`python-jose`) & `bcrypt` for authentication
-- **Database**:
-  - PostgreSQL (8 tables: `admin`, `parent`, `route`, `bus`, `student`, `attendance`, `transport_change_request`, `user_settings`)
+- **Frontend**: React 18, TypeScript, Vite, Tailwind CSS, Leaflet, TanStack Query, Recharts, Lucide Icons, Axios (`/api/v1`).
+- **Backend**: Python 3, FastAPI, Uvicorn, Alembic + SQLAlchemy (migrations), `psycopg2` (`ThreadedConnectionPool` with `40001`/`40P01` concurrency retry), `python-jose` (JWT), `bcrypt`.
+- **PostgreSQL Schema (16 application tables via base init + Alembic `0001`–`0005`, plus `alembic_version`)**:
+  - Core tenant & operations (9): `school`, `admin`, `parent`, `route`, `bus`, `student`, `attendance`, `transport_change_request`, `user_settings`
+  - Geospatial & live tracking (5): `route_stop`, `school_service_area`, `trips`, `bus_telemetry_events`, `bus_live_location`
+  - Compliance & governance (2): `retention_policy`, `audit_log`
 
 ---
 
-## 📁 Project Structure
+## Project Structure
 
 ```text
 Transport-management/
-├── backend/                  # FastAPI backend
-│   ├── routers/              # API endpoints (auth, students, buses, tracking, etc.)
-│   ├── middleware/           # JWT authentication middleware
-│   ├── database.py           # PostgreSQL connection & auto-table creation
-│   ├── dal.py                # Data Access Layer (SQL queries)
-│   ├── security.py           # Password hashing & JWT helpers
-│   ├── reset_db.py           # Helper script to reset database to clean state
-│   ├── main.py               # FastAPI entry point
-│   ├── requirements.txt      # Python dependencies
-│   └── .env.example          # Sample backend environment variables
-├── frontend/                 # React frontend
+├── backend/
+│   ├── alembic/                  # Alembic config & migrations (0001 -> 0005)
+│   ├── routers/                  # FastAPI /api/v1 routers (auth, students, parents, buses, routes, attendance, dashboard, requests, tracking)
+│   ├── middleware/               # Auth dependencies, rate limiter, psycopg2 retry decorator
+│   ├── tests/                    # Pytest security, multi-tenancy, GPS & hardening suites
+│   ├── database.py               # ThreadedConnectionPool, Alembic upgrade runner, opt-in dev demo seeding
+│   ├── dal.py                    # Multi-tenant Data Access Layer
+│   ├── security.py               # Password hashing, JWT & client IP validation helpers
+│   ├── reset_db.py               # Development-only database reset utility
+│   ├── main.py                   # FastAPI app factory, CORS hardening, /health, maintenance worker
+│   ├── requirements.txt          # Backend Python dependencies (includes alembic & sqlalchemy)
+│   └── .env.example              # Backend environment configuration template
+├── frontend/
 │   ├── src/
-│   │   ├── api/              # Axios API functions (auth, students, tracking, etc.)
-│   │   ├── components/       # Reusable UI components (Sidebar, TopBar, Table, Map, etc.)
-│   │   ├── pages/            # Pages for Admin, Parent, and Driver portals
-│   │   ├── hooks/            # Custom React hooks (useAuth)
-│   │   └── App.tsx           # Main router & layout setup
-│   ├── package.json          # Node dependencies
-│   └── vite.config.ts        # Vite configuration & code splitting
+│   │   ├── api/                  # Axios /api/v1 API clients
+│   │   ├── components/           # Layout, tables, modals & LiveMap (Leaflet)
+│   │   ├── context/              # AuthContext
+│   │   ├── pages/                # Admin, Parent & Driver portal views
+│   │   └── App.tsx               # Client router & protected routes
+│   ├── package.json
+│   └── vite.config.ts
+├── requirements.txt              # Root Python dependencies (synced with backend/requirements.txt)
 └── README.md
 ```
 
 ---
 
-## 🚀 How to Run Locally
+## Running Locally
 
 ### Prerequisites
 - Node.js (v18+)
 - Python (3.10+)
-- PostgreSQL installed and running locally
-
----
+- PostgreSQL running locally (or a PostgreSQL connection URL)
 
 ### Step 1: Backend Setup
 
-1. Open a terminal and navigate to the backend folder:
-   ```bash
-   cd backend
+1. Create and activate a virtual environment, then install dependencies:
+   ```powershell
+   python -m venv .venv
+   .\.venv\Scripts\Activate.ps1
+   pip install -r backend\requirements.txt
    ```
 
-2. Install Python dependencies:
-   ```bash
-   py -m pip install -r requirements.txt
+2. Create your environment file from the template:
+   ```powershell
+   Copy-Item backend\.env.example backend\.env
    ```
+   Configure `DB_*` (or `DATABASE_URL`) in `backend/.env`. For initial local development with sample accounts/routes, set `ENVIRONMENT=development` and `ENABLE_DEMO_SEED=true`.
 
-3. Create your `.env` file in the `backend/` folder:
-   ```bash
-   # Copy the example file
-   cp .env.example .env
+3. Start the FastAPI server:
+   ```powershell
+   $env:PYTHONPATH="backend"
+   uvicorn main:app --reload --port 8000
    ```
-   Update the DB password to match your local PostgreSQL password.
-
-4. Start the FastAPI server:
-   ```bash
-   py -m uvicorn main:app --reload --port 8000
-   ```
-   - The backend will start on: `http://localhost:8000`
-   - You can view the automatic Swagger API documentation at: `http://localhost:8000/docs`
-   - *Note: On first startup, the tables and default admin account (`admin` / `admin123`) are created automatically!*
-
----
+   - Canonical API base URL: `http://localhost:8000/api/v1`
+   - Minimal health check: `http://localhost:8000/health`
+   - Interactive OpenAPI docs (`http://localhost:8000/docs`) are enabled in `development` and automatically disabled in `production` unless `ENABLE_API_DOCS=true`.
 
 ### Step 2: Frontend Setup
 
-1. Open a second terminal and navigate to the frontend folder:
-   ```bash
+1. Install dependencies and run the Vite dev server:
+   ```powershell
    cd frontend
-   ```
-
-2. Install dependencies:
-   ```bash
    npm install
-   ```
-
-3. Start the Vite development server:
-   ```bash
    npm run dev
    ```
-   - Open your browser at: `http://localhost:5173`
+2. Open `http://localhost:5173`. Set `VITE_API_URL` (e.g., `http://localhost:8000/api/v1`) in `frontend/.env` when pointing to a remote backend.
 
 ---
 
-## 🔑 Login Credentials
+## Development Seed Credentials
 
-| Role | Username | Password |
-|---|---|---|
-| **Admin** | `admin` | `admin123` |
-| **Parent** | `parent1` | `password123` |
-| **Driver** | Created during bus registration | (set in the bus form) |
+Demo records are **never** seeded when `ENVIRONMENT=production`. In non-production (`ENVIRONMENT=development` and `ENABLE_DEMO_SEED=true`), `seed_demo_data()` inserts sample accounts under school code `DEFAULT` (never overwriting existing passwords):
+
+| Role | School Code | Username | Password |
+|---|---|---|---|
+| **Admin** | `DEFAULT` | `admin` | `admin123` |
+| **Parent** | `DEFAULT` | `parent` / `parent1` | `parent123` |
+| **Driver** | `DEFAULT` | `driver` / `driver1` | `driver123` |
 
 ---
 
-## 📝 Notes & Future Improvements
-- [x] Full CRUD for students, buses, routes, and parents
-- [x] JWT authentication for all 3 portals
-- [x] Live GPS tracking with Leaflet map
-- [ ] Push notifications to mobile for bus arrival alerts
-- [ ] Automatic SMS alerts to parents
+## Running Tests
 
-*Made by a BCA student interested in full-stack development.*
+```powershell
+$env:PYTHONPATH="backend"
+pytest -v --tb=short
+```
+
+Production build check for the frontend:
+```powershell
+cd frontend
+npm run build
+```

@@ -20,21 +20,9 @@ import database
 # access to the values within the .ini file in use.
 config = context.config
 
-db_url = database.get_database_url()
-if not db_url:
-    user = os.getenv("DB_USER", "postgres")
-    password = os.getenv("DB_PASSWORD", "postgres")
-    host = os.getenv("DB_HOST", "localhost")
-    port = os.getenv("DB_PORT", "5432")
-    dbname = os.getenv("DB_NAME", "stms_db")
-    db_url = f"postgresql+psycopg2://{user}:{password}@{host}:{port}/{dbname}"
-else:
-    if db_url.startswith("postgres://"):
-        db_url = db_url.replace("postgres://", "postgresql+psycopg2://", 1)
-    elif db_url.startswith("postgresql://"):
-        db_url = db_url.replace("postgresql://", "postgresql+psycopg2://", 1)
-
-config.set_main_option("sqlalchemy.url", db_url)
+db_url = database.get_sqlalchemy_database_url()
+# Escape '%' for ConfigParser interpolation in case DB credentials contain URL-encoded characters
+config.set_main_option("sqlalchemy.url", db_url.replace("%", "%%"))
 
 # Interpret the config file for Python logging.
 if config.config_file_name is not None:

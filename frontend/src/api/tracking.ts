@@ -14,15 +14,16 @@ export interface BusTrackingData {
   route_id?: number | null
   route_name: string
   trip_id?: number | null
-  latitude: number
-  longitude: number
+  latitude: number | null
+  longitude: number | null
   speed: number
   heading: number
   status: 'In Transit' | 'Completed' | 'Idle'
   next_stop: string
-  last_updated: string
+  last_updated: string | null
+  last_trip_sequence?: number | null
   accuracy_metres?: number | null
-  gps_quality?: 'high' | 'medium' | 'degraded' | 'unreliable' | 'no_fix' | string
+  gps_quality?: 'good' | 'degraded' | 'poor' | 'unknown' | 'no_fix' | string
   is_stale: boolean
   has_coordinates: boolean
   waypoints: Waypoint[]
@@ -54,7 +55,7 @@ export interface TelemetryEventPayload {
   altitude_m?: number | null
   accuracy_metres?: number | null
   speed_kmh?: number | null
-  bearing_degrees?: number | null
+  heading_degrees?: number | null
   recorded_at: string
   next_stop?: string | null
 }

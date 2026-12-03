@@ -1,10 +1,10 @@
 import datetime
 import uuid
 from typing import List, Dict, Any, Optional
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel, Field
+import security
 from middleware.auth_middleware import get_current_user, get_school_id
-from middleware.db_retry import with_psycopg2_retry
 from dal import db_dal
 
 router = APIRouter(prefix="/tracking", tags=["Live Tracking"])
@@ -47,6 +47,7 @@ class TripControlPayload(BaseModel):
 @router.post("/trip/start")
 def start_trip(
     payload: TripControlPayload,
+    request: Request,
     current_user: Dict[str, Any] = Depends(get_current_user),
     school_id: int = Depends(get_school_id),
 ):
@@ -95,7 +96,8 @@ def start_trip(
         action="trip.start",
         target_table="trips",
         target_id=trip_id,
-        detail={"bus_id": payload.bus_id}
+        detail={"bus_id": payload.bus_id},
+        ip_address=security.get_valid_audit_ip(request),
     )
 
     return {
@@ -110,6 +112,7 @@ def start_trip(
 @router.post("/trip/stop")
 def stop_trip(
     payload: TripControlPayload,
+    request: Request,
     current_user: Dict[str, Any] = Depends(get_current_user),
     school_id: int = Depends(get_school_id),
 ):
@@ -146,7 +149,8 @@ def stop_trip(
         action="trip.stop",
         target_table="trips",
         target_id=trip_id,
-        detail=summary
+        detail=summary,
+        ip_address=security.get_valid_audit_ip(request),
     )
 
     return {
@@ -218,7 +222,7 @@ def update_bus_location_compat(
 ):
     """
     Compatibility endpoint for existing web driver interface.
-    Maps legacy LocationUpdatePayload into the robust database-backed telemetry event model.
+    Validates tenant ownership of the bus and never swallows telemetry errors.
     """
     user_type = current_user.get("user_type")
     user_id = current_user.get("user_id")
@@ -236,13 +240,17 @@ def update_bus_location_compat(
             detail="Only drivers and administrators can broadcast bus locations.",
         )
 
+    # Validate bus existence and tenant ownership before writing any location state
+    bus_row = db_dal.get_bus_by_id(payload.bus_id, school_id=school_id)
+    if not bus_row:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Bus not found in this school.")
+
     # Check if there is an active trip
     active_trip = db_dal.get_active_trip_for_bus(school_id, payload.bus_id)
     now_utc = payload.device_timestamp or datetime.datetime.now(datetime.timezone.utc)
 
     if active_trip:
         trip_id = active_trip[0]
-        # Query current sequence counter from live location
         live_loc = db_dal.get_bus_live_location(school_id, payload.bus_id)
         current_seq = (live_loc.get("last_trip_sequence") or 0) + 1 if live_loc else 1
 
@@ -261,38 +269,46 @@ def update_bus_location_compat(
         }
         try:
             event_id, accepted, out_of_order, note = db_dal.ingest_telemetry_event(school_id, event_data)
-        except Exception:
-            pass
-    else:
-        # Fallback: if no trip is started, update live location directly
-        conn = db_dal._get_connection()
-        try:
-            cur = conn.cursor()
-            cur.execute("""
-                INSERT INTO bus_live_location (
-                    bus_id, school_id, status, latitude, longitude, speed_kmh, heading_degrees, next_stop,
-                    device_timestamp, server_received_at, is_stale
-                ) VALUES (
-                    %s, %s, %s, %s, %s, %s, %s, %s, %s, NOW(), FALSE
-                ) ON CONFLICT (bus_id) DO UPDATE SET
-                    school_id          = EXCLUDED.school_id,
-                    status             = EXCLUDED.status,
-                    latitude           = EXCLUDED.latitude,
-                    longitude          = EXCLUDED.longitude,
-                    speed_kmh          = EXCLUDED.speed_kmh,
-                    heading_degrees    = EXCLUDED.heading_degrees,
-                    next_stop          = EXCLUDED.next_stop,
-                    device_timestamp   = EXCLUDED.device_timestamp,
-                    server_received_at = NOW(),
-                    is_stale           = FALSE;
-            """, (
-                payload.bus_id, school_id, payload.status or "In Transit",
-                payload.latitude, payload.longitude, payload.speed or 0.0,
-                payload.heading or 0.0, payload.next_stop, now_utc
-            ))
-            conn.commit()
-        finally:
-            conn.close()
+        except RuntimeError as e:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
+        except ValueError as e:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
+
+        if not accepted:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=f"Telemetry rejected: {note}",
+            )
+
+        return {
+            "status": "ok",
+            "bus_id": payload.bus_id,
+            "event_id": event_id,
+            "out_of_order": out_of_order,
+            "timestamp": now_utc.isoformat(),
+        }
+
+    # No active trip: upsert live location safely inside school_id
+    try:
+        accepted, note = db_dal.upsert_idle_bus_location(
+            school_id=school_id,
+            bus_id=payload.bus_id,
+            status_text=payload.status or "In Transit",
+            latitude=payload.latitude,
+            longitude=payload.longitude,
+            speed_kmh=payload.speed or 0.0,
+            heading_degrees=payload.heading or 0.0,
+            next_stop=payload.next_stop,
+            device_timestamp=now_utc,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
+
+    if not accepted:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"Location rejected: {note}",
+        )
 
     return {"status": "ok", "bus_id": payload.bus_id, "timestamp": now_utc.isoformat()}
 
@@ -315,7 +331,7 @@ def get_bus_tracking(
 
     if user_type == "parent":
         parent_id = current_user.get("parent_id") or user_id
-        if not db_dal.is_parent_authorized_for_bus(parent_id, bus_id):
+        if not db_dal.is_parent_authorized_for_bus(parent_id, bus_id, school_id=school_id):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="You are not authorized to track this bus. It is not assigned to any of your children.",
@@ -335,7 +351,7 @@ def get_bus_tracking(
 
     tracking_data = db_dal.get_bus_live_location(school_id, bus_id)
     if not tracking_data:
-        bus_row = db_dal.get_bus_by_id(bus_id)
+        bus_row = db_dal.get_bus_by_id(bus_id, school_id=school_id)
         if not bus_row:
             raise HTTPException(status_code=404, detail="Bus not found")
         tracking_data = {
@@ -345,8 +361,8 @@ def get_bus_tracking(
             "route_id": bus_row[5] if len(bus_row) > 5 else None,
             "route_name": "Assigned Route",
             "trip_id": None,
-            "latitude": 28.6139,
-            "longitude": 77.2090,
+            "latitude": None,
+            "longitude": None,
             "speed": 0.0,
             "heading": 0.0,
             "status": "Idle",
@@ -355,7 +371,8 @@ def get_bus_tracking(
             "gps_quality": "no_fix",
             "is_stale": False,
             "has_coordinates": False,
-            "last_updated": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+            "last_updated": None,
+            "last_trip_sequence": None,
             "waypoints": []
         }
 
@@ -390,10 +407,30 @@ def get_trip_history(
 ):
     """
     Returns chronological GPS telemetry events for a trip (Route Playback).
-    Admin can access any trip; Driver can access trips on their assigned bus.
+    Admin can access any trip in their school; Driver can access trips on their assigned bus.
+    Parents and other roles are rejected with 403.
     """
     user_type = current_user.get("user_type")
     user_id = current_user.get("user_id")
+
+    if user_type not in ("admin", "driver"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only administrators and drivers can access trip telemetry history.",
+        )
+
+    trip_row = db_dal.get_trip_by_id(school_id, trip_id)
+    if not trip_row:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Trip not found.")
+
+    if user_type == "driver":
+        assigned_bus_id = current_user.get("bus_id") or user_id
+        trip_bus_id = trip_row[2]
+        if trip_bus_id != assigned_bus_id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You are only authorized to access trip telemetry for your assigned bus.",
+            )
 
     rows = db_dal.get_trip_events(school_id, trip_id, limit, offset)
     events = []

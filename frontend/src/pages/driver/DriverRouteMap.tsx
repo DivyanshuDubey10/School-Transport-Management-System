@@ -37,6 +37,8 @@ export default function DriverRouteMap() {
   const simStepRef = useRef(0)
   const watchIdRef = useRef<number | null>(null)
   const sequenceNumberRef = useRef(1)
+  const waypointsRef = useRef<BusTrackingData['waypoints']>([])
+  const nextStopRef = useRef<string | null>(null)
 
   const isSimulatorAllowed = import.meta.env.VITE_ENABLE_SIMULATOR === 'true' || import.meta.env.DEV
 
@@ -53,10 +55,17 @@ export default function DriverRouteMap() {
     refetchInterval: 3000,
   })
 
-  // Sync active trip state with backend state
+  waypointsRef.current = tracking?.waypoints ?? []
+  nextStopRef.current = tracking?.next_stop ?? null
+
+  // Sync active trip state and monotonic sequence counter with backend state (safe across reloads)
   useEffect(() => {
     if (tracking) {
       if (tracking.status === 'In Transit' && tracking.trip_id) {
+        const nextExpectedSeq = (tracking.last_trip_sequence ?? 0) + 1
+        if (nextExpectedSeq > sequenceNumberRef.current) {
+          sequenceNumberRef.current = nextExpectedSeq
+        }
         setIsTripActive(true)
         setActiveTripId(tracking.trip_id)
       } else if (tracking.status === 'Idle' || tracking.status === 'Completed') {
@@ -68,7 +77,7 @@ export default function DriverRouteMap() {
         }
       }
     }
-  }, [tracking?.status, tracking?.trip_id])
+  }, [tracking?.status, tracking?.trip_id, tracking?.last_trip_sequence])
 
   const startMut = useMutation({
     mutationFn: () => startTrip(busId),
@@ -124,10 +133,9 @@ export default function DriverRouteMap() {
 
     if (useSimulator) {
       // Smoothly advance through route waypoints
-      const waypoints = tracking?.waypoints ?? []
-      if (waypoints.length === 0) return
-
       const interval = setInterval(() => {
+        const waypoints = waypointsRef.current
+        if (waypoints.length < 2) return
         simStepRef.current = (simStepRef.current + 1) % (waypoints.length * 10)
         const totalSegments = waypoints.length - 1
         const segmentProgress = (simStepRef.current / (waypoints.length * 10)) * totalSegments
@@ -152,7 +160,7 @@ export default function DriverRouteMap() {
             latitude: currentLat,
             longitude: currentLng,
             speed_kmh: speed,
-            bearing_degrees: 45,
+            heading_degrees: 45,
             accuracy_metres: 8.5,
             recorded_at: new Date().toISOString(),
             next_stop: p2.name,
@@ -173,7 +181,7 @@ export default function DriverRouteMap() {
 
       return () => clearInterval(interval)
     } else {
-      // Device GPS Geolocation
+      // Device GPS Geolocation (stays active without tearing down on 3s polling refetches)
       if ('geolocation' in navigator) {
         watchIdRef.current = navigator.geolocation.watchPosition(
           (pos) => {
@@ -192,9 +200,9 @@ export default function DriverRouteMap() {
                 altitude_m: pos.coords.altitude || null,
                 accuracy_metres: pos.coords.accuracy || null,
                 speed_kmh: speedKmh,
-                bearing_degrees: pos.coords.heading || 0,
+                heading_degrees: pos.coords.heading || 0,
                 recorded_at: new Date(pos.timestamp).toISOString(),
-                next_stop: tracking?.next_stop || null,
+                next_stop: nextStopRef.current,
               }).catch((err) => {
                 console.warn('Telemetry event transmission failed:', err)
               })
@@ -221,7 +229,7 @@ export default function DriverRouteMap() {
         setGpsError('Geolocation API is not supported on this device/browser.')
       }
     }
-  }, [isTripActive, useSimulator, tracking?.waypoints, busId, activeTripId])
+  }, [isTripActive, useSimulator, busId, activeTripId])
 
   // Group students by pickup point
   const stopGroups: StopGroup[] = []
@@ -238,8 +246,12 @@ export default function DriverRouteMap() {
   }
 
   const mapBuses: BusTrackingData[] = tracking ? [tracking] : []
-  const currentCenter: [number, number] = tracking && tracking.has_coordinates
-    ? [tracking.latitude, tracking.longitude]
+  const hasRealCoords = Boolean(tracking && tracking.has_coordinates && tracking.latitude != null && tracking.longitude != null)
+  const fallbackStop = tracking?.waypoints?.[0]
+  const currentCenter: [number, number] = hasRealCoords
+    ? [tracking!.latitude!, tracking!.longitude!]
+    : fallbackStop
+    ? [fallbackStop.lat, fallbackStop.lng]
     : [28.6139, 77.209]
 
   return (
@@ -262,7 +274,7 @@ export default function DriverRouteMap() {
 
             {tracking?.is_stale && isTripActive && (
               <Badge variant="warning" className="bg-amber-500/20 text-amber-300 ring-amber-500/40">
-                Stale GPS (&gt;30s)
+                Stale GPS (&gt;45s)
               </Badge>
             )}
 
@@ -320,6 +332,14 @@ export default function DriverRouteMap() {
         </div>
       </div>
 
+      {/* Foreground Tracking Limitation Notice */}
+      <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-xl flex items-start gap-3 text-amber-900 text-xs">
+        <AlertTriangle className="text-amber-600 shrink-0 mt-0.5" size={16} />
+        <p>
+          <b>Foreground Web Tracking:</b> Browser-based GPS updates only while this screen and browser tab stay active and unlocked. Locking your phone or switching apps pauses updates until a dedicated background native app is used.
+        </p>
+      </div>
+
       {/* GPS Error Alert */}
       {gpsError && (
         <div className="p-4 bg-rose-50 border border-rose-200 rounded-xl flex items-start gap-3 text-rose-800 text-sm">
@@ -367,6 +387,8 @@ export default function DriverRouteMap() {
           </div>
           <LiveMap
             center={currentCenter}
+            hasExplicitCenter={hasRealCoords || Boolean(fallbackStop)}
+            focusKey={busId}
             zoom={14}
             buses={mapBuses}
             waypoints={tracking?.waypoints || []}
