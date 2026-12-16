@@ -34,7 +34,10 @@ export function Sidebar({ navItems, role }: SidebarProps) {
   const cfg = roleConfig[role] ?? { color: 'text-white/50', bg: 'bg-white/5', label: `${role} Portal` }
 
   return (
-    <aside className="sidebar-scroll fixed top-0 left-0 h-full w-60 bg-sidebar flex flex-col z-30 overflow-y-auto shadow-sidebar">
+    <aside
+      aria-label="Primary navigation"
+      className="hidden lg:flex sidebar-scroll fixed top-0 left-0 h-full w-60 bg-sidebar flex-col z-30 overflow-y-auto shadow-sidebar"
+    >
       {/* Brand */}
       <div className="px-5 py-5 border-b border-white/5">
         <div className="flex items-center gap-3">

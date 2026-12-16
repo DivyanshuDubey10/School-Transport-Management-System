@@ -52,7 +52,7 @@ export function SearchBar({
         value={currentValue}
         onChange={(e) => handleInputChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full pl-9 pr-4 py-2 text-sm bg-white border border-slate-200 rounded-lg text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/40 focus:border-sky-500 transition-all"
+        className="w-full min-h-[44px] sm:min-h-0 pl-9 pr-4 py-2 text-base sm:text-sm bg-white border border-slate-200 rounded-lg text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/40 focus:border-sky-500 transition-all"
       />
     </div>
   )

@@ -74,7 +74,7 @@ export function Table<T>({
   }
 
   return (
-    <div className="w-full overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+    <div className="w-full overflow-x-auto -mx-0 rounded-xl border border-slate-200 bg-white shadow-sm">
       <table className="min-w-full divide-y divide-slate-100 text-sm">
         <thead className="bg-slate-50">
           <tr>
@@ -82,7 +82,7 @@ export function Table<T>({
               <th
                 key={String(col.key)}
                 className={[
-                  'px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wide select-none',
+                  'px-3 py-2.5 sm:px-4 sm:py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wide select-none whitespace-nowrap',
                   col.sortable ? 'cursor-pointer hover:text-slate-700' : '',
                   col.className ?? '',
                 ].join(' ')}
@@ -138,7 +138,7 @@ export function Table<T>({
                 {columns.map((col) => (
                   <td
                     key={String(col.key)}
-                    className={['px-4 py-3 text-slate-700', col.className ?? ''].join(' ')}
+                    className={['px-3 py-2.5 sm:px-4 sm:py-3 text-slate-700', col.className ?? ''].join(' ')}
                   >
                     {col.render
                       ? col.render(row)

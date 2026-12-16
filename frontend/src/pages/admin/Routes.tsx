@@ -115,6 +115,7 @@ export default function Routes() {
     {
       key: 'route_id',
       header: 'Route ID',
+      className: 'whitespace-nowrap',
       render: (r) => <span className="font-mono text-xs text-slate-500">#{r.id || r.route_id}</span>,
     },
     {
@@ -125,12 +126,14 @@ export default function Routes() {
     {
       key: 'actions',
       header: 'Actions',
+      className: 'whitespace-nowrap',
       render: (r) => (
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 whitespace-nowrap">
           <Button
             size="sm"
             variant="ghost"
             onClick={() => openEdit(r)}
+            aria-label="Edit route"
             className="text-slate-600 hover:text-sky-600"
           >
             <Pencil size={15} />
@@ -139,6 +142,7 @@ export default function Routes() {
             size="sm"
             variant="ghost"
             onClick={() => setDeleteTarget(r)}
+            aria-label="Delete route"
             className="text-slate-600 hover:text-rose-600"
           >
             <Trash2 size={15} />
@@ -149,23 +153,23 @@ export default function Routes() {
   ]
 
   return (
-    <div className="space-y-6">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div className="space-y-4 md:space-y-6">
+      {/* Desktop Header (md+) — unchanged */}
+      <div className="hidden md:flex sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-800 tracking-tight">Designated Routes</h1>
           <p className="text-sm text-slate-500 mt-1">
             Manage school transport paths across city and suburban sectors.
           </p>
         </div>
-        <Button onClick={openCreate} className="flex items-center gap-2">
+        <Button onClick={openCreate} className="w-auto flex items-center gap-2">
           <Plus size={18} />
           Add New Route
         </Button>
       </div>
 
-      {/* Search Bar */}
-      <div className="w-full max-w-sm">
+      {/* Desktop Search Bar (md+) */}
+      <div className="hidden md:block max-w-sm">
         <SearchBar
           value={search}
           onChange={setSearch}
@@ -173,14 +177,74 @@ export default function Routes() {
         />
       </div>
 
-      {/* Table */}
-      {isLoading ? (
-        <div className="py-20 flex justify-center">
-          <LoadingSpinner size="lg" />
-        </div>
-      ) : (
-        <Table columns={columns} data={routes} keyField="route_id" />
-      )}
+      {/* Mobile Compact Search + Action Strip (<md) */}
+      <div className="md:hidden flex items-center gap-2">
+        <SearchBar
+          value={search}
+          onChange={setSearch}
+          placeholder="Search routes…"
+          className="flex-1 min-w-0"
+        />
+        <Button onClick={openCreate} size="sm" className="min-h-[44px] px-3.5 shrink-0 flex items-center gap-1.5">
+          <Plus size={16} /> Add
+        </Button>
+      </div>
+
+      {/* Mobile Card List (<md) */}
+      <div className="md:hidden space-y-2.5">
+        {isLoading ? (
+          <div className="py-12 flex justify-center">
+            <LoadingSpinner size="lg" />
+          </div>
+        ) : routes.length === 0 ? (
+          <div className="bg-white rounded-xl border border-slate-200 p-8 text-center text-sm text-slate-400">
+            No routes found.
+          </div>
+        ) : (
+          routes.map((r) => (
+            <div
+              key={r.id || r.route_id}
+              className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm flex items-center justify-between gap-3 active:scale-[0.99] transition-transform"
+            >
+              <div className="min-w-0">
+                <span className="font-mono text-[11px] text-slate-400">#{r.id || r.route_id}</span>
+                <h3 className="font-bold text-sm text-slate-800 truncate">{r.route_name}</h3>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => openEdit(r)}
+                  className="min-h-[40px] px-2.5"
+                  aria-label="Edit route"
+                >
+                  <Pencil size={14} />
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setDeleteTarget(r)}
+                  className="min-h-[40px] px-2.5 text-rose-600 hover:bg-rose-50"
+                  aria-label="Delete route"
+                >
+                  <Trash2 size={14} />
+                </Button>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Desktop Table (md+) — unchanged */}
+      <div className="hidden md:block">
+        {isLoading ? (
+          <div className="py-20 flex justify-center">
+            <LoadingSpinner size="lg" />
+          </div>
+        ) : (
+          <Table columns={columns} data={routes} keyField="route_id" />
+        )}
+      </div>
 
       {/* Add / Edit Modal */}
       <Modal
@@ -196,13 +260,14 @@ export default function Routes() {
             onChange={(e) => setForm({ ...form, route_name: e.target.value })}
             error={formErrors.route_name}
           />
-          <div className="flex justify-end gap-3 pt-4 border-t border-slate-200">
-            <Button type="button" variant="ghost" onClick={closeModal}>
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 sm:gap-3 pt-4 border-t border-slate-200">
+            <Button type="button" variant="ghost" onClick={closeModal} className="w-full sm:w-auto">
               Cancel
             </Button>
             <Button
               type="submit"
               disabled={createMut.isPending || updateMut.isPending}
+              className="w-full sm:w-auto"
             >
               {editing ? 'Save Changes' : 'Create Route'}
             </Button>
@@ -221,14 +286,15 @@ export default function Routes() {
           <strong className="text-slate-800">{deleteTarget?.route_name}</strong>?
           This will unassign all buses and students associated with this route.
         </p>
-        <div className="flex justify-end gap-3 mt-6">
-          <Button variant="ghost" onClick={() => setDeleteTarget(null)}>
+        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 sm:gap-3 mt-6">
+          <Button variant="ghost" onClick={() => setDeleteTarget(null)} className="w-full sm:w-auto">
             Cancel
           </Button>
           <Button
             variant="danger"
             disabled={deleteMut.isPending}
             onClick={() => deleteTarget && deleteMut.mutate(deleteTarget.id || deleteTarget.route_id)}
+            className="w-full sm:w-auto"
           >
             {deleteMut.isPending ? 'Deleting...' : 'Delete Route'}
           </Button>

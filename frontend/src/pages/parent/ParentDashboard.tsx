@@ -26,6 +26,7 @@ export default function ParentDashboard() {
 
   // Live Tracking Modal State
   const [trackingChild, setTrackingChild] = useState<Child | null>(null)
+  const [selectedChildId, setSelectedChildId] = useState<number | null>(null)
 
   const { data: children = [], isLoading } = useQuery({
     queryKey: ['my-children'],
@@ -82,31 +83,33 @@ export default function ParentDashboard() {
   }
 
   const totalBalance = children.reduce((sum, c) => sum + (c.fee_balance || 0), 0)
+  const activeMobileChild =
+    children.find((c) => (c.id || c.student_id) === selectedChildId) ?? children[0] ?? null
 
   return (
-    <div className="space-y-6 page-enter">
-      {/* Welcome Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-gradient-to-r from-slate-900 to-slate-800 p-6 rounded-2xl text-white shadow-sm">
-        <div>
+    <div className="space-y-4 md:space-y-6 page-enter">
+      {/* Desktop Welcome Banner (md+) — unchanged */}
+      <div className="hidden md:flex sm:items-center sm:justify-between gap-4 bg-gradient-to-r from-slate-900 to-slate-800 p-6 rounded-2xl text-white shadow-sm">
+        <div className="min-w-0">
           <span className="text-xs uppercase tracking-wider text-sky-400 font-bold">
             Parent Portal
           </span>
-          <h1 className="text-2xl font-bold mt-1">Welcome, {user?.name || 'Parent'}</h1>
+          <h1 className="text-2xl font-bold mt-1 break-words">Welcome, {user?.name || 'Parent'}</h1>
           <p className="text-sm text-slate-300 mt-1">
             Track your children's real-time school transport, designated pickup stops, and fee status.
           </p>
         </div>
         <Button
           onClick={() => openModal()}
-          className="bg-sky-500 hover:bg-sky-400 text-white flex items-center gap-2 self-start sm:self-auto"
+          className="bg-sky-500 hover:bg-sky-400 text-white flex items-center gap-2 w-auto self-auto"
         >
           <Send size={16} />
           Request Pickup Change
         </Button>
       </div>
 
-      {/* Summary KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      {/* Desktop Summary KPI Cards (md+) — unchanged */}
+      <div className="hidden md:grid grid-cols-3 gap-4">
         <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-card">
           <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Enrolled Children</span>
           <p className="text-3xl font-bold text-slate-800 mt-1">{children.length}</p>
@@ -134,8 +137,147 @@ export default function ParentDashboard() {
         </div>
       </div>
 
-      {/* Children Cards */}
-      <div>
+      {/* Mobile Native App Experience (<md) */}
+      <div className="md:hidden space-y-3.5">
+        <div className="bg-gradient-to-r from-slate-900 to-slate-800 px-4 py-3.5 rounded-2xl text-white flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-[11px] uppercase tracking-wider text-sky-400 font-bold">Welcome</p>
+            <h2 className="text-base font-bold truncate">{user?.name || 'Parent'}</h2>
+          </div>
+          <div className="text-right shrink-0">
+            <p className="text-[10px] uppercase tracking-wider text-slate-400">Fee Status</p>
+            <p className={`text-sm font-bold ${totalBalance > 0 ? 'text-rose-400' : 'text-emerald-400'}`}>
+              {totalBalance > 0 ? `₹${totalBalance.toLocaleString()} Due` : 'Cleared'}
+            </p>
+          </div>
+        </div>
+
+        {isLoading ? (
+          <div className="py-16 flex justify-center">
+            <LoadingSpinner size="lg" />
+          </div>
+        ) : children.length === 0 ? (
+          <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center">
+            <User size={32} className="text-slate-300 mx-auto mb-2" />
+            <h3 className="text-sm font-semibold text-slate-700">No children linked</h3>
+            <p className="text-xs text-slate-500 mt-1">
+              Contact the school transport administrator to link your children.
+            </p>
+          </div>
+        ) : (
+          <>
+            {children.length > 1 && (
+              <div className="flex items-center gap-2 overflow-x-auto pb-1">
+                {children.map((c) => {
+                  const cid = c.id || c.student_id
+                  const active = (activeMobileChild?.id || activeMobileChild?.student_id) === cid
+                  return (
+                    <button
+                      key={cid}
+                      type="button"
+                      onClick={() => setSelectedChildId(cid)}
+                      className={[
+                        'min-h-[40px] px-3.5 py-2 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition-all active:scale-[0.98]',
+                        active
+                          ? 'bg-sky-500 text-white shadow-sm'
+                          : 'bg-white border border-slate-200 text-slate-600',
+                      ].join(' ')}
+                    >
+                      {c.name || c.student_name}
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+
+            {activeMobileChild && (() => {
+              const c = activeMobileChild
+              const childId = c.id || c.student_id
+              const childName = c.name || c.student_name
+              const childClass = c.class_name || c.student_class
+              const hasBalance = (c.fee_balance || 0) > 0
+
+              return (
+                <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm space-y-3.5">
+                  <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-sky-400 to-sky-600 text-white flex items-center justify-center font-bold text-sm shrink-0">
+                        {childName.slice(0, 2).toUpperCase()}
+                      </div>
+                      <div className="min-w-0">
+                        <h3 className="text-base font-bold text-slate-800 truncate">{childName}</h3>
+                        <p className="text-xs text-slate-400">Class {childClass}</p>
+                      </div>
+                    </div>
+                    {hasBalance ? (
+                      <Badge variant="danger" className="whitespace-nowrap shrink-0">Due: ₹{c.fee_balance}</Badge>
+                    ) : (
+                      <Badge variant="success" dot className="whitespace-nowrap shrink-0">Fees Cleared</Badge>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5 text-xs">
+                    <div className="bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+                      <span className="text-[10px] font-bold uppercase text-slate-400 block">Bus</span>
+                      <span className="font-semibold text-slate-800 mt-0.5 block truncate">
+                        {c.bus_number || 'Pending'}
+                      </span>
+                    </div>
+                    <div className="bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+                      <span className="text-[10px] font-bold uppercase text-slate-400 block">Route</span>
+                      <span className="font-semibold text-slate-800 mt-0.5 block truncate">
+                        {c.route_name || 'Unassigned'}
+                      </span>
+                    </div>
+                    <div className="bg-slate-50 rounded-xl p-2.5 border border-slate-100 col-span-2 flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <span className="text-[10px] font-bold uppercase text-slate-400 block">Pickup Stop</span>
+                        <span className="font-semibold text-slate-800 block truncate">
+                          {c.pickup_point || 'Not assigned'}
+                        </span>
+                      </div>
+                      {c.driver_phone && (
+                        <a
+                          href={`tel:${c.driver_phone}`}
+                          className="min-h-[36px] px-2.5 rounded-lg bg-sky-50 text-sky-700 font-semibold inline-flex items-center gap-1 shrink-0"
+                        >
+                          <Phone size={12} />
+                          Call Driver
+                        </a>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="space-y-2 pt-1">
+                    <Button
+                      variant="primary"
+                      disabled={!c.bus_id}
+                      onClick={() => c.bus_id && setTrackingChild(c)}
+                      leftIcon={<Navigation size={16} className="text-white" />}
+                      className="w-full min-h-[48px] bg-gradient-to-r from-sky-500 to-blue-600 text-white font-bold disabled:opacity-50"
+                      title={!c.bus_id ? 'No bus assigned to this child route yet' : 'View live bus location'}
+                    >
+                      {c.bus_id ? 'Live Track Bus' : 'No Bus Assigned'}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => openModal(childId)}
+                      className="w-full min-h-[44px] text-xs flex items-center justify-center gap-1.5"
+                    >
+                      <MapPin size={13} />
+                      Request Different Pickup Point
+                    </Button>
+                  </div>
+                </div>
+              )
+            })()}
+          </>
+        )}
+      </div>
+
+      {/* Desktop Children Cards (md+) — unchanged */}
+      <div className="hidden md:block">
         <h2 className="text-lg font-bold text-slate-800 mb-4">Children Transport Details</h2>
 
         {isLoading ? (
@@ -161,35 +303,35 @@ export default function ParentDashboard() {
               return (
                 <div
                   key={childId}
-                  className="bg-white rounded-2xl border border-slate-100 p-6 shadow-card hover:shadow-card-hover transition-all"
+                  className="bg-white rounded-2xl border border-slate-100 p-4 sm:p-6 shadow-card hover:shadow-card-hover transition-all"
                 >
                   {/* Top Bar: Name, Class, Actions */}
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-4 border-b border-slate-100 gap-3">
-                    <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-sky-400 to-sky-600 text-white flex items-center justify-center font-bold text-base shadow-sm">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-sky-400 to-sky-600 text-white flex items-center justify-center font-bold text-base shadow-sm shrink-0">
                         {childName.slice(0, 2).toUpperCase()}
                       </div>
-                      <div>
-                        <h3 className="text-lg font-bold text-slate-800">{childName}</h3>
+                      <div className="min-w-0">
+                        <h3 className="text-lg font-bold text-slate-800 truncate">{childName}</h3>
                         <p className="text-xs text-slate-400 font-medium">Class {childClass}</p>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <Button
                         size="sm"
                         variant="primary"
                         disabled={!c.bus_id}
                         onClick={() => c.bus_id && setTrackingChild(c)}
                         leftIcon={<Navigation size={14} className="text-white" />}
-                        className="bg-gradient-to-r from-sky-500 to-blue-600 text-white font-semibold disabled:opacity-50"
+                        className="min-h-[44px] sm:min-h-0 bg-gradient-to-r from-sky-500 to-blue-600 text-white font-semibold disabled:opacity-50"
                         title={!c.bus_id ? 'No bus assigned to this child route yet' : 'View live bus location'}
                       >
                         {c.bus_id ? 'Live Track Bus' : 'No Bus Assigned'}
                       </Button>
                       {hasBalance ? (
-                        <Badge variant="danger">Due: ₹{c.fee_balance}</Badge>
+                        <Badge variant="danger" className="whitespace-nowrap">Due: ₹{c.fee_balance}</Badge>
                       ) : (
-                        <Badge variant="success" dot>Fees Cleared</Badge>
+                        <Badge variant="success" dot className="whitespace-nowrap">Fees Cleared</Badge>
                       )}
                     </div>
                   </div>
@@ -252,7 +394,7 @@ export default function ParentDashboard() {
                       size="sm"
                       variant="outline"
                       onClick={() => openModal(childId)}
-                      className="text-xs flex items-center gap-1.5"
+                      className="w-full sm:w-auto min-h-[44px] sm:min-h-0 text-xs flex items-center gap-1.5"
                     >
                       <MapPin size={13} />
                       Request Different Pickup Point
@@ -335,12 +477,12 @@ export default function ParentDashboard() {
                 buses={liveTracking ? [liveTracking] : []}
                 waypoints={liveTracking?.waypoints || []}
                 highlightStopName={trackingChild?.pickup_point || undefined}
-                height="360px"
+                heightClassName="h-[46dvh] min-h-[260px] sm:h-[340px]"
               />
             )
           })()}
 
-          <div className="flex items-center justify-between text-xs text-slate-400 pt-1">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 pt-1">
             <span>Next stop: <b className="text-slate-700">{liveTracking?.next_stop || 'School Campus'}</b></span>
             <span>Driver: <b className="text-slate-700">{trackingChild?.driver_name}</b> ({trackingChild?.driver_phone})</span>
           </div>
@@ -361,7 +503,7 @@ export default function ParentDashboard() {
           <div className="space-y-1.5">
             <label className="block text-sm font-medium text-slate-700">Select Child *</label>
             <select
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sky-500"
+              className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 border border-slate-300 rounded-lg text-base sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sky-500"
               value={selectedStudentId}
               onChange={(e) => setSelectedStudentId(parseInt(e.target.value))}
             >
@@ -381,11 +523,11 @@ export default function ParentDashboard() {
             error={error}
           />
 
-          <div className="flex justify-end gap-3 pt-4 border-t border-slate-200">
-            <Button type="button" variant="ghost" onClick={closeModal}>
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 sm:gap-3 pt-4 border-t border-slate-200">
+            <Button type="button" variant="ghost" onClick={closeModal} className="w-full sm:w-auto">
               Cancel
             </Button>
-            <Button type="submit" disabled={requestMut.isPending}>
+            <Button type="submit" disabled={requestMut.isPending} className="w-full sm:w-auto">
               {requestMut.isPending ? 'Submitting...' : 'Submit Request'}
             </Button>
           </div>

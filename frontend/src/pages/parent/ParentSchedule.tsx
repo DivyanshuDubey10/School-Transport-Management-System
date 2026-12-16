@@ -18,8 +18,9 @@ export default function ParentSchedule() {
     {
       key: 'bus_number',
       header: 'Bus Vehicle',
+      className: 'whitespace-nowrap',
       render: (b) => (
-        <span className="font-semibold text-slate-800 flex items-center gap-2">
+        <span className="font-semibold text-slate-800 flex items-center gap-2 whitespace-nowrap">
           🚌 {b.bus_number}
         </span>
       ),
@@ -41,12 +42,13 @@ export default function ParentSchedule() {
     {
       key: 'driver_phone',
       header: 'Contact Number',
+      className: 'whitespace-nowrap',
       render: (b) => (
         <a
           href={`tel:${b.driver_phone}`}
-          className="text-sky-600 hover:underline flex items-center gap-1.5"
+          className="text-sky-600 hover:underline inline-flex items-center gap-1.5 whitespace-nowrap"
         >
-          <Phone size={13} />
+          <Phone size={13} className="shrink-0" />
           {b.driver_phone}
         </a>
       ),
@@ -54,14 +56,15 @@ export default function ParentSchedule() {
     {
       key: 'capacity',
       header: 'Total Capacity',
+      className: 'whitespace-nowrap',
       render: (b) => `${b.capacity} passenger seats`,
     },
   ]
 
   return (
-    <div className="space-y-6">
-      {/* Page Header */}
-      <div>
+    <div className="space-y-4 md:space-y-6">
+      {/* Desktop Header (md+) — unchanged */}
+      <div className="hidden md:block">
         <h1 className="text-2xl font-bold text-slate-800 tracking-tight">School Fleet & Routes Schedule</h1>
         <p className="text-sm text-slate-500 mt-1">
           Complete directory of school transport vehicles, assigned travel routes, and driver contacts.
@@ -69,7 +72,7 @@ export default function ParentSchedule() {
       </div>
 
       {/* Search Bar */}
-      <div className="w-full max-w-sm">
+      <div className="w-full md:max-w-sm">
         <SearchBar
           value={search}
           onChange={setSearch}
@@ -77,13 +80,57 @@ export default function ParentSchedule() {
         />
       </div>
 
-      {/* Table */}
+      {/* Content */}
       {isLoading ? (
         <div className="py-20 flex justify-center">
           <LoadingSpinner size="lg" />
         </div>
       ) : (
-        <Table columns={columns} data={buses} keyField="bus_id" />
+        <>
+          {/* Mobile Card List (<md) */}
+          <div className="md:hidden space-y-2.5">
+            {buses.length === 0 ? (
+              <div className="bg-white rounded-xl border border-slate-200 p-8 text-center text-sm text-slate-400">
+                No buses found.
+              </div>
+            ) : (
+              buses.map((b) => (
+                <div
+                  key={b.id || b.bus_id}
+                  className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm space-y-2.5"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <h3 className="font-bold text-sm text-slate-800 truncate">🚌 {b.bus_number}</h3>
+                      <p className="text-xs text-slate-600 font-medium truncate mt-0.5">
+                        {b.route_name || <span className="text-slate-400 italic">Unassigned Route</span>}
+                      </p>
+                    </div>
+                    <span className="text-[11px] font-semibold bg-slate-100 text-slate-600 px-2.5 py-0.5 rounded-full whitespace-nowrap shrink-0">
+                      {b.capacity} seats
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-100 text-xs">
+                    <span className="text-slate-600 truncate">Driver: <b className="text-slate-800">{b.driver_name}</b></span>
+                    <a
+                      href={`tel:${b.driver_phone}`}
+                      className="min-h-[40px] px-3 rounded-lg bg-sky-50 text-sky-700 font-semibold inline-flex items-center gap-1.5 shrink-0 active:scale-[0.98]"
+                    >
+                      <Phone size={13} />
+                      {b.driver_phone}
+                    </a>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          {/* Desktop Table (md+) — unchanged */}
+          <div className="hidden md:block">
+            <Table columns={columns} data={buses} keyField="bus_id" />
+          </div>
+        </>
       )}
     </div>
   )

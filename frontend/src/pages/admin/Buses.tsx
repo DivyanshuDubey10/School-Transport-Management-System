@@ -136,6 +136,7 @@ export default function Buses() {
     {
       key: 'bus_number',
       header: 'Bus Number',
+      className: 'whitespace-nowrap',
       render: (b) => <span className="font-semibold text-slate-800">{b.bus_number}</span>,
     },
     {
@@ -146,32 +147,38 @@ export default function Buses() {
     {
       key: 'driver_phone',
       header: 'Driver Phone',
+      className: 'whitespace-nowrap',
       render: (b) => b.driver_phone,
     },
     {
       key: 'capacity',
       header: 'Capacity',
+      className: 'whitespace-nowrap',
       render: (b) => `${b.capacity} seats`,
     },
     {
       key: 'route_name',
       header: 'Assigned Route',
+      className: 'whitespace-nowrap',
       render: (b) => b.route_name || <span className="text-slate-400 italic">None</span>,
     },
     {
       key: 'driver_username',
       header: 'Driver Login',
+      className: 'whitespace-nowrap',
       render: (b) => b.driver_username || b.username || <span className="text-slate-400 italic">Not set</span>,
     },
     {
       key: 'actions',
       header: 'Actions',
+      className: 'whitespace-nowrap',
       render: (b) => (
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 whitespace-nowrap">
           <Button
             size="sm"
             variant="ghost"
             onClick={() => openEdit(b)}
+            aria-label="Edit bus"
             className="text-slate-600 hover:text-sky-600"
           >
             <Pencil size={15} />
@@ -180,6 +187,7 @@ export default function Buses() {
             size="sm"
             variant="ghost"
             onClick={() => setDeleteTarget(b)}
+            aria-label="Delete bus"
             className="text-slate-600 hover:text-rose-600"
           >
             <Trash2 size={15} />
@@ -190,23 +198,23 @@ export default function Buses() {
   ]
 
   return (
-    <div className="space-y-6">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div className="space-y-4 md:space-y-6">
+      {/* Desktop Header (md+) — unchanged */}
+      <div className="hidden md:flex sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-800 tracking-tight">Bus Fleet Management</h1>
           <p className="text-sm text-slate-500 mt-1">
             Register transport vehicles, assign drivers, and manage route allocations.
           </p>
         </div>
-        <Button onClick={openCreate} className="flex items-center gap-2">
+        <Button onClick={openCreate} className="w-auto flex items-center gap-2">
           <Plus size={18} />
           Add New Bus
         </Button>
       </div>
 
-      {/* Search Bar */}
-      <div className="w-full max-w-sm">
+      {/* Desktop Search Bar (md+) */}
+      <div className="hidden md:block max-w-sm">
         <SearchBar
           value={search}
           onChange={setSearch}
@@ -214,14 +222,90 @@ export default function Buses() {
         />
       </div>
 
-      {/* Table */}
-      {isLoading ? (
-        <div className="py-20 flex justify-center">
-          <LoadingSpinner size="lg" />
-        </div>
-      ) : (
-        <Table columns={columns} data={buses} keyField="bus_id" />
-      )}
+      {/* Mobile Compact Search + Action Strip (<md) */}
+      <div className="md:hidden flex items-center gap-2">
+        <SearchBar
+          value={search}
+          onChange={setSearch}
+          placeholder="Search buses…"
+          className="flex-1 min-w-0"
+        />
+        <Button onClick={openCreate} size="sm" className="min-h-[44px] px-3.5 shrink-0 flex items-center gap-1.5">
+          <Plus size={16} /> Add
+        </Button>
+      </div>
+
+      {/* Mobile Card List (<md) */}
+      <div className="md:hidden space-y-2.5">
+        {isLoading ? (
+          <div className="py-12 flex justify-center">
+            <LoadingSpinner size="lg" />
+          </div>
+        ) : buses.length === 0 ? (
+          <div className="bg-white rounded-xl border border-slate-200 p-8 text-center text-sm text-slate-400">
+            No buses found.
+          </div>
+        ) : (
+          buses.map((b) => (
+            <div
+              key={b.id || b.bus_id}
+              className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm space-y-2.5 active:scale-[0.99] transition-transform"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <h3 className="font-bold text-sm text-slate-800 truncate">🚌 {b.bus_number}</h3>
+                  <p className="text-xs text-slate-500 truncate mt-0.5">
+                    Route: <span className="font-medium text-slate-700">{b.route_name || 'Unassigned'}</span>
+                  </p>
+                </div>
+                <span className="text-[11px] font-semibold bg-slate-100 text-slate-600 px-2.5 py-0.5 rounded-full whitespace-nowrap shrink-0">
+                  {b.capacity} seats
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between gap-2 text-xs text-slate-600 pt-1.5 border-t border-slate-100">
+                <div className="min-w-0">
+                  <p className="font-medium text-slate-700 truncate">{b.driver_name}</p>
+                  <a href={`tel:${b.driver_phone}`} className="text-sky-600 font-medium">
+                    📞 {b.driver_phone}
+                  </a>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => openEdit(b)}
+                    className="min-h-[40px] px-2.5"
+                    aria-label="Edit bus"
+                  >
+                    <Pencil size={14} />
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => setDeleteTarget(b)}
+                    className="min-h-[40px] px-2.5 text-rose-600 hover:bg-rose-50"
+                    aria-label="Delete bus"
+                  >
+                    <Trash2 size={14} />
+                  </Button>
+                </div>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Desktop Table (md+) — unchanged */}
+      <div className="hidden md:block">
+        {isLoading ? (
+          <div className="py-20 flex justify-center">
+            <LoadingSpinner size="lg" />
+          </div>
+        ) : (
+          <Table columns={columns} data={buses} keyField="bus_id" />
+        )}
+      </div>
 
       {/* Add / Edit Modal */}
       <Modal
@@ -265,7 +349,7 @@ export default function Buses() {
             <div className="space-y-1.5">
               <label className="block text-sm font-medium text-slate-700">Assigned Route</label>
               <select
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sky-500"
+                className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 border border-slate-300 rounded-lg text-base sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sky-500"
                 value={form.route_id || ''}
                 onChange={(e) =>
                   setForm({ ...form, route_id: e.target.value ? parseInt(e.target.value) : null })
@@ -302,13 +386,14 @@ export default function Buses() {
             </div>
           </div>
 
-          <div className="flex justify-end gap-3 pt-4 border-t border-slate-200">
-            <Button type="button" variant="ghost" onClick={closeModal}>
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 sm:gap-3 pt-4 border-t border-slate-200">
+            <Button type="button" variant="ghost" onClick={closeModal} className="w-full sm:w-auto">
               Cancel
             </Button>
             <Button
               type="submit"
               disabled={createMut.isPending || updateMut.isPending}
+              className="w-full sm:w-auto"
             >
               {editing ? 'Save Changes' : 'Register Bus'}
             </Button>
@@ -327,14 +412,15 @@ export default function Buses() {
           <strong className="text-slate-800">{deleteTarget?.bus_number}</strong>?
           This action cannot be undone.
         </p>
-        <div className="flex justify-end gap-3 mt-6">
-          <Button variant="ghost" onClick={() => setDeleteTarget(null)}>
+        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 sm:gap-3 mt-6">
+          <Button variant="ghost" onClick={() => setDeleteTarget(null)} className="w-full sm:w-auto">
             Cancel
           </Button>
           <Button
             variant="danger"
             disabled={deleteMut.isPending}
             onClick={() => deleteTarget && deleteMut.mutate(deleteTarget.id || deleteTarget.bus_id)}
+            className="w-full sm:w-auto"
           >
             {deleteMut.isPending ? 'Deleting...' : 'Delete Bus'}
           </Button>

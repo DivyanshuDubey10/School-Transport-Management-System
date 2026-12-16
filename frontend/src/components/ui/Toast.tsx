@@ -55,7 +55,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     <ToastContext.Provider value={{ showToast }}>
       {children}
       {/* Portal */}
-      <div className="fixed bottom-5 right-5 z-[100] flex flex-col gap-2 w-80">
+      <div className="fixed bottom-20 lg:bottom-5 left-3 right-3 sm:left-auto sm:right-5 z-[100] flex flex-col gap-2 sm:w-80">
         {toasts.map((toast) => (
           <div
             key={toast.id}
@@ -65,10 +65,12 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             ].join(' ')}
           >
             {icons[toast.type]}
-            <p className="text-sm text-slate-700 flex-1">{toast.message}</p>
+            <p className="text-sm text-slate-700 flex-1 min-w-0 break-words">{toast.message}</p>
             <button
+              type="button"
               onClick={() => removeToast(toast.id)}
-              className="text-slate-400 hover:text-slate-600 transition-colors mt-0.5"
+              aria-label="Dismiss notification"
+              className="p-1 -mr-1 text-slate-400 hover:text-slate-600 transition-colors shrink-0"
             >
               <X size={14} />
             </button>

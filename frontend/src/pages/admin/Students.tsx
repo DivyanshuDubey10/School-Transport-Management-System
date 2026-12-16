@@ -164,11 +164,13 @@ export default function Students() {
     {
       key: 'parent_phone',
       header: 'Parent Phone',
+      className: 'whitespace-nowrap',
       render: (r) => r.parent_phone ?? r.phone ?? '—',
     },
     {
       key: 'route_name',
       header: 'Route',
+      className: 'whitespace-nowrap',
       render: (r) => {
         const found = routes.find((rt) => (rt.id || rt.route_id) === r.route_id)
         return r.route_name || found?.route_name || <span className="text-slate-400">Unassigned</span>
@@ -177,6 +179,7 @@ export default function Students() {
     {
       key: 'fee_paid',
       header: 'Fee Paid',
+      className: 'whitespace-nowrap',
       render: (r) => (
         <span className="text-emerald-600 font-medium">₹{(r.fee_paid || 0).toLocaleString()}</span>
       ),
@@ -184,6 +187,7 @@ export default function Students() {
     {
       key: 'fee_balance',
       header: 'Balance',
+      className: 'whitespace-nowrap',
       render: (r) => (
         <span className={r.fee_balance > 0 ? 'text-red-500 font-medium' : 'text-slate-400'}>
           {r.fee_balance > 0 ? `₹${r.fee_balance.toLocaleString()}` : 'Nil'}
@@ -193,8 +197,9 @@ export default function Students() {
     {
       key: 'transport_status',
       header: 'Status',
+      className: 'whitespace-nowrap',
       render: (r) => (
-        <Badge variant={statusVariant(r.transport_status)} dot>
+        <Badge variant={statusVariant(r.transport_status)} dot className="whitespace-nowrap">
           {(r.transport_status || 'Active').toUpperCase()}
         </Badge>
       ),
@@ -202,20 +207,24 @@ export default function Students() {
     {
       key: 'actions',
       header: '',
-      className: 'w-20 text-right',
+      className: 'w-24 text-right whitespace-nowrap',
       render: (r) => (
-        <div className="flex items-center justify-end gap-1">
+        <div className="flex items-center justify-end gap-1 whitespace-nowrap">
           <button
+            type="button"
             onClick={() => openEdit(r)}
-            className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition-colors"
+            className="min-h-[40px] min-w-[40px] sm:min-h-0 sm:min-w-0 p-2 sm:p-1.5 flex items-center justify-center text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition-colors"
             title="Edit"
+            aria-label="Edit student"
           >
             <Pencil size={15} />
           </button>
           <button
+            type="button"
             onClick={() => setDeleteTarget(r)}
-            className="p-1.5 text-slate-400 hover:text-red-500 rounded-lg hover:bg-red-50 transition-colors"
+            className="min-h-[40px] min-w-[40px] sm:min-h-0 sm:min-w-0 p-2 sm:p-1.5 flex items-center justify-center text-slate-400 hover:text-red-500 rounded-lg hover:bg-red-50 transition-colors"
             title="Delete"
+            aria-label="Delete student"
           >
             <Trash2 size={15} />
           </button>
@@ -225,31 +234,111 @@ export default function Students() {
   ]
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div className="space-y-4 md:space-y-6">
+      {/* Desktop Header (md+) — unchanged */}
+      <div className="hidden md:flex sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-800">Students</h1>
           <p className="text-sm text-slate-500 mt-0.5">Manage enrolled students and their route assignments</p>
         </div>
-        <Button onClick={openCreate} className="flex items-center gap-2">
+        <Button onClick={openCreate} className="w-auto flex items-center gap-2">
           <Plus size={16} /> Enroll Student
         </Button>
       </div>
 
-      {/* Search */}
-      <div className="w-full sm:w-72">
+      {/* Desktop Search (md+) */}
+      <div className="hidden md:block w-72">
         <SearchBar placeholder="Search students…" onSearch={handleSearch} />
       </div>
 
-      {/* Table */}
-      <Table<Student>
-        columns={columns}
-        data={filtered}
-        isLoading={isLoading}
-        keyExtractor={(r) => r.id || r.student_id}
-        emptyMessage="No students found."
-      />
+      {/* Mobile Compact Search + Action Strip (<md) */}
+      <div className="md:hidden flex items-center gap-2">
+        <SearchBar placeholder="Search students…" onSearch={handleSearch} className="flex-1 min-w-0" />
+        <Button onClick={openCreate} size="sm" className="min-h-[44px] px-3.5 shrink-0 flex items-center gap-1.5">
+          <Plus size={16} /> Enroll
+        </Button>
+      </div>
+
+      {/* Mobile Card List (<md) */}
+      <div className="md:hidden space-y-2.5">
+        {isLoading ? (
+          <div className="py-12 flex justify-center">
+            <LoadingSpinner size="md" />
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="bg-white rounded-xl border border-slate-200 p-8 text-center text-sm text-slate-400">
+            No students found.
+          </div>
+        ) : (
+          filtered.map((s) => {
+            const sid = s.id || s.student_id
+            const routeName =
+              s.route_name ||
+              routes.find((rt) => (rt.id || rt.route_id) === s.route_id)?.route_name ||
+              'Unassigned'
+            const phone = s.parent_phone ?? s.phone ?? '—'
+            return (
+              <div
+                key={sid}
+                className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm space-y-2.5 active:scale-[0.99] transition-transform"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <h3 className="font-bold text-sm text-slate-800 truncate">{s.name || s.student_name}</h3>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Class {s.class_name || s.student_class} • Route: <span className="font-medium text-slate-700">{routeName}</span>
+                    </p>
+                  </div>
+                  <Badge variant={statusVariant(s.transport_status)} dot className="whitespace-nowrap shrink-0">
+                    {(s.transport_status || 'Active').toUpperCase()}
+                  </Badge>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 pt-1 border-t border-slate-100">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span>📞 {phone}</span>
+                    <span className="text-emerald-600 font-medium">Paid: ₹{(s.fee_paid || 0).toLocaleString()}</span>
+                    <span className={s.fee_balance > 0 ? 'text-red-500 font-medium' : 'text-slate-400'}>
+                      Bal: {s.fee_balance > 0 ? `₹${s.fee_balance.toLocaleString()}` : 'Nil'}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1.5 ml-auto">
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => openEdit(s)}
+                      className="min-h-[40px] px-2.5"
+                      aria-label="Edit student"
+                    >
+                      <Pencil size={14} />
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => setDeleteTarget(s)}
+                      className="min-h-[40px] px-2.5 text-red-500 hover:bg-red-50"
+                      aria-label="Delete student"
+                    >
+                      <Trash2 size={14} />
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            )
+          })
+        )}
+      </div>
+
+      {/* Desktop Table (md+) — unchanged */}
+      <div className="hidden md:block">
+        <Table<Student>
+          columns={columns}
+          data={filtered}
+          isLoading={isLoading}
+          keyExtractor={(r) => r.id || r.student_id}
+          emptyMessage="No students found."
+        />
+      </div>
 
       {/* Enroll / Edit Modal */}
       <Modal
@@ -286,7 +375,7 @@ export default function Students() {
               value={form.parent_id || ''}
               onChange={(e) => setForm((f) => ({ ...f, parent_id: Number(e.target.value) }))}
               className={[
-                'w-full px-3.5 py-2 text-sm bg-white border rounded-lg text-slate-700',
+                'w-full min-h-[44px] sm:min-h-0 px-3.5 py-2 text-base sm:text-sm bg-white border rounded-lg text-slate-700',
                 'focus:outline-none focus:ring-2 focus:ring-sky-500/40 focus:border-sky-500 transition-all',
                 formErrors.parent_id ? 'border-red-400' : 'border-slate-200',
               ].join(' ')}
@@ -311,7 +400,7 @@ export default function Students() {
               onChange={(e) =>
                 setForm((f) => ({ ...f, route_id: e.target.value ? Number(e.target.value) : null }))
               }
-              className="w-full px-3.5 py-2 text-sm bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-500/40 focus:border-sky-500 transition-all"
+              className="w-full min-h-[44px] sm:min-h-0 px-3.5 py-2 text-base sm:text-sm bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-500/40 focus:border-sky-500 transition-all"
             >
               <option value="">No route assigned</option>
               {routes.map((r: Route) => (
@@ -323,7 +412,7 @@ export default function Students() {
           </div>
 
           {/* Fee fields */}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Input
               label="Fee Paid (₹)"
               type="number"
@@ -342,13 +431,14 @@ export default function Students() {
             />
           </div>
 
-          <div className="flex justify-end gap-2 pt-2">
-            <Button variant="secondary" onClick={closeModal}>
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2">
+            <Button variant="secondary" onClick={closeModal} className="w-full sm:w-auto">
               Cancel
             </Button>
             <Button
               onClick={handleSubmit}
               loading={createMut.isPending || updateMut.isPending}
+              className="w-full sm:w-auto"
             >
               {editing ? 'Save Changes' : 'Enroll Student'}
             </Button>
@@ -371,14 +461,15 @@ export default function Students() {
             </span>
             .
           </p>
-          <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => setDeleteTarget(null)}>
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+            <Button variant="secondary" onClick={() => setDeleteTarget(null)} className="w-full sm:w-auto">
               Cancel
             </Button>
             <Button
               variant="danger"
               loading={deleteMut.isPending}
               onClick={() => deleteTarget && deleteMut.mutate(deleteTarget.id || deleteTarget.student_id)}
+              className="w-full sm:w-auto"
             >
               Delete
             </Button>

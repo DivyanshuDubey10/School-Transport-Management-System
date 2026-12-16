@@ -141,35 +141,40 @@ export default function Parents() {
       sortable: true,
       render: (r) => <span className="font-medium text-slate-800">{r.name || r.parent_name}</span>,
     },
-    { key: 'phone', header: 'Phone', sortable: true },
-    { key: 'address', header: 'Address' },
+    { key: 'phone', header: 'Phone', sortable: true, className: 'whitespace-nowrap' },
+    { key: 'address', header: 'Address', className: 'min-w-[180px]' },
     {
       key: 'pickup_point',
       header: 'Pickup Point',
+      className: 'whitespace-nowrap',
       render: (r) => (
-        <span className="inline-flex items-center gap-1.5 font-medium text-sky-700 bg-sky-50 px-2.5 py-0.5 rounded-full text-xs">
+        <span className="inline-flex items-center gap-1.5 font-medium text-sky-700 bg-sky-50 px-2.5 py-0.5 rounded-full text-xs whitespace-nowrap">
           📍 {r.pickup_point}
         </span>
       ),
     },
-    { key: 'username', header: 'Username', className: 'text-slate-400 font-mono text-xs' },
+    { key: 'username', header: 'Username', className: 'text-slate-400 font-mono text-xs whitespace-nowrap' },
     {
       key: 'actions',
       header: '',
-      className: 'w-20 text-right',
+      className: 'w-24 text-right whitespace-nowrap',
       render: (r) => (
-        <div className="flex items-center justify-end gap-1">
+        <div className="flex items-center justify-end gap-1 whitespace-nowrap">
           <button
+            type="button"
             onClick={() => openEdit(r)}
-            className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition-colors"
+            className="min-h-[40px] min-w-[40px] sm:min-h-0 sm:min-w-0 p-2 sm:p-1.5 flex items-center justify-center text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition-colors"
             title="Edit"
+            aria-label="Edit parent"
           >
             <Pencil size={15} />
           </button>
           <button
+            type="button"
             onClick={() => setDeleteTarget(r)}
-            className="p-1.5 text-slate-400 hover:text-red-500 rounded-lg hover:bg-red-50 transition-colors"
+            className="min-h-[40px] min-w-[40px] sm:min-h-0 sm:min-w-0 p-2 sm:p-1.5 flex items-center justify-center text-slate-400 hover:text-red-500 rounded-lg hover:bg-red-50 transition-colors"
             title="Delete"
+            aria-label="Delete parent"
           >
             <Trash2 size={15} />
           </button>
@@ -179,31 +184,105 @@ export default function Parents() {
   ]
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div className="space-y-4 md:space-y-6">
+      {/* Desktop Header (md+) — unchanged */}
+      <div className="hidden md:flex sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-800">Parents</h1>
           <p className="text-sm text-slate-500 mt-0.5">Manage parent accounts, contact details, and pickup points</p>
         </div>
-        <Button onClick={openCreate} className="flex items-center gap-2">
+        <Button onClick={openCreate} className="w-auto flex items-center gap-2">
           <Plus size={16} /> Register Parent
         </Button>
       </div>
 
-      {/* Search */}
-      <div className="w-full sm:w-72">
+      {/* Desktop Search (md+) */}
+      <div className="hidden md:block w-72">
         <SearchBar placeholder="Search parents…" onSearch={handleSearch} />
       </div>
 
-      {/* Table */}
-      <Table<Parent>
-        columns={columns}
-        data={filtered}
-        isLoading={isLoading}
-        keyExtractor={(r) => r.id || r.parent_id}
-        emptyMessage="No parents found."
-      />
+      {/* Mobile Compact Search + Action Strip (<md) */}
+      <div className="md:hidden flex items-center gap-2">
+        <SearchBar placeholder="Search parents…" onSearch={handleSearch} className="flex-1 min-w-0" />
+        <Button onClick={openCreate} size="sm" className="min-h-[44px] px-3.5 shrink-0 flex items-center gap-1.5">
+          <Plus size={16} /> Add
+        </Button>
+      </div>
+
+      {/* Mobile Card List (<md) */}
+      <div className="md:hidden space-y-2.5">
+        {isLoading ? (
+          <div className="py-12 flex justify-center">
+            <LoadingSpinner size="md" />
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="bg-white rounded-xl border border-slate-200 p-8 text-center text-sm text-slate-400">
+            No parents found.
+          </div>
+        ) : (
+          filtered.map((p) => {
+            const pid = p.id || p.parent_id
+            return (
+              <div
+                key={pid}
+                className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm space-y-2.5 active:scale-[0.99] transition-transform"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <h3 className="font-bold text-sm text-slate-800 truncate">{p.name || p.parent_name}</h3>
+                    <p className="text-xs text-slate-400 font-mono truncate">@{p.username}</p>
+                  </div>
+                  <span className="inline-flex items-center gap-1 font-medium text-sky-700 bg-sky-50 px-2.5 py-0.5 rounded-full text-[11px] whitespace-nowrap shrink-0">
+                    📍 {p.pickup_point}
+                  </span>
+                </div>
+
+                <p className="text-xs text-slate-500 line-clamp-2">{p.address}</p>
+
+                <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-100">
+                  <a
+                    href={`tel:${p.phone}`}
+                    className="min-h-[40px] inline-flex items-center gap-1.5 text-xs font-semibold text-sky-600"
+                  >
+                    📞 {p.phone}
+                  </a>
+                  <div className="flex items-center gap-1.5">
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => openEdit(p)}
+                      className="min-h-[40px] px-2.5"
+                      aria-label="Edit parent"
+                    >
+                      <Pencil size={14} />
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => setDeleteTarget(p)}
+                      className="min-h-[40px] px-2.5 text-red-500 hover:bg-red-50"
+                      aria-label="Delete parent"
+                    >
+                      <Trash2 size={14} />
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            )
+          })
+        )}
+      </div>
+
+      {/* Desktop Table (md+) — unchanged */}
+      <div className="hidden md:block">
+        <Table<Parent>
+          columns={columns}
+          data={filtered}
+          isLoading={isLoading}
+          keyExtractor={(r) => r.id || r.parent_id}
+          emptyMessage="No parents found."
+        />
+      </div>
 
       {/* Register / Edit Modal */}
       <Modal
@@ -222,7 +301,7 @@ export default function Parents() {
             required
           />
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Input
               label="Phone Number"
               placeholder="e.g. 9876543210"
@@ -250,7 +329,7 @@ export default function Parents() {
             required
           />
 
-          <div className="grid grid-cols-2 gap-3 border-t border-slate-100 pt-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 border-t border-slate-100 pt-3">
             <Input
               label="Username"
               placeholder="e.g. parent12"
@@ -270,13 +349,14 @@ export default function Parents() {
             />
           </div>
 
-          <div className="flex justify-end gap-2 pt-2">
-            <Button variant="secondary" onClick={closeModal}>
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2">
+            <Button variant="secondary" onClick={closeModal} className="w-full sm:w-auto">
               Cancel
             </Button>
             <Button
               onClick={handleSubmit}
               loading={createMut.isPending || updateMut.isPending}
+              className="w-full sm:w-auto"
             >
               {editing ? 'Save Changes' : 'Register Parent'}
             </Button>
@@ -299,14 +379,15 @@ export default function Parents() {
             </span>
             .
           </p>
-          <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => setDeleteTarget(null)}>
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+            <Button variant="secondary" onClick={() => setDeleteTarget(null)} className="w-full sm:w-auto">
               Cancel
             </Button>
             <Button
               variant="danger"
               loading={deleteMut.isPending}
               onClick={() => deleteTarget && deleteMut.mutate(deleteTarget.id || deleteTarget.parent_id)}
+              className="w-full sm:w-auto"
             >
               Delete
             </Button>

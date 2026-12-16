@@ -58,10 +58,10 @@ export default function DriverStudents() {
   }
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-gradient-to-r from-slate-900 to-slate-800 p-6 rounded-2xl text-white shadow-sm">
-        <div>
+    <div className="space-y-4 md:space-y-6">
+      {/* Desktop Header (md+) — unchanged */}
+      <div className="hidden md:flex lg:items-center justify-between gap-4 bg-gradient-to-r from-slate-900 to-slate-800 p-6 rounded-2xl text-white shadow-sm">
+        <div className="min-w-0">
           <span className="text-xs uppercase tracking-wider text-amber-400 font-semibold">
             Driver Operations Portal
           </span>
@@ -70,9 +70,9 @@ export default function DriverStudents() {
             Mark daily transport boarding status for students assigned to your bus.
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 shrink-0">
           <div className="flex items-center gap-2 bg-slate-800 border border-slate-700 px-3 py-1.5 rounded-lg text-sm">
-            <Calendar size={15} className="text-slate-400" />
+            <Calendar size={15} className="text-slate-400 shrink-0" />
             <input
               type="date"
               className="bg-transparent text-white text-xs font-semibold focus:outline-none"
@@ -83,11 +83,39 @@ export default function DriverStudents() {
           <Button
             onClick={handleMarkAllPresent}
             disabled={markMut.isPending || students.length === 0}
-            className="bg-emerald-600 hover:bg-emerald-500 text-white flex items-center gap-1.5"
+            className="bg-emerald-600 hover:bg-emerald-500 text-white flex items-center gap-1.5 whitespace-nowrap"
           >
             <CheckCheck size={16} />
             Mark All Present
           </Button>
+        </div>
+      </div>
+
+      {/* Mobile Compact Sticky Filter Bar (<md) */}
+      <div className="md:hidden sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-10 -mx-3 px-3 py-2.5 bg-bg-main/95 backdrop-blur-md border-b border-slate-200/70 space-y-2">
+        <div className="flex items-center gap-2">
+          <div className="min-h-[42px] flex-1 min-w-0 flex items-center gap-2 bg-slate-900 text-white px-3 py-1.5 rounded-xl">
+            <Calendar size={14} className="text-amber-400 shrink-0" />
+            <input
+              type="date"
+              className="bg-transparent text-white text-base font-semibold focus:outline-none flex-1 min-w-0"
+              value={selectedDate}
+              onChange={(e) => setSelectedDate(e.target.value)}
+            />
+          </div>
+          <Button
+            size="sm"
+            onClick={handleMarkAllPresent}
+            disabled={markMut.isPending || students.length === 0}
+            className="min-h-[42px] px-3 bg-emerald-600 hover:bg-emerald-500 text-white flex items-center gap-1.5 whitespace-nowrap shrink-0"
+          >
+            <CheckCheck size={15} />
+            All Present
+          </Button>
+        </div>
+        <div className="flex items-center justify-between text-[11px] text-slate-500 px-0.5">
+          <span className="font-semibold uppercase tracking-wider">{students.length} Allocated Students</span>
+          <span>Tap Present / Absent to log</span>
         </div>
       </div>
 
@@ -97,93 +125,168 @@ export default function DriverStudents() {
           <LoadingSpinner size="lg" />
         </div>
       ) : students.length === 0 ? (
-        <div className="bg-white rounded-xl border border-slate-200 p-12 text-center">
+        <div className="bg-white rounded-xl border border-slate-200 p-10 md:p-12 text-center">
           <h3 className="text-base font-semibold text-slate-700">No students found</h3>
           <p className="text-sm text-slate-500 mt-1">
             No students are currently allocated to this bus route.
           </p>
         </div>
       ) : (
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          <div className="p-4 border-b border-slate-100 flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-              {students.length} Allocated Students
-            </span>
-            <span className="text-xs text-slate-500">Trip Date: {selectedDate}</span>
-          </div>
-
-          <div className="divide-y divide-slate-100">
+        <>
+          {/* Mobile One-Tap Cards (<md) */}
+          <div className="md:hidden space-y-2.5">
             {students.map((s) => {
               const currentStatus = statusMap[s.student_id]
               return (
                 <div
                   key={s.student_id}
-                  className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50/70 transition-colors"
+                  className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm space-y-2.5"
                 >
-                  {/* Student & Stop info */}
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold text-slate-800 text-base">{s.student_name}</span>
-                      <span className="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded font-medium">
-                        Class {s.student_class}
-                      </span>
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <h3 className="font-bold text-slate-800 text-sm truncate">{s.student_name}</h3>
+                        <span className="text-[11px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded font-medium whitespace-nowrap shrink-0">
+                          Class {s.student_class}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-600 flex items-center gap-1 mt-1 truncate">
+                        <MapPin size={12} className="text-sky-500 shrink-0" />
+                        <span className="truncate">{s.pickup_point || 'Not specified'}</span>
+                      </p>
                     </div>
-                    <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500">
-                      <span className="flex items-center gap-1 text-slate-700 font-medium">
-                        <MapPin size={13} className="text-sky-500" />
-                        Stop: {s.pickup_point || 'Not specified'}
-                      </span>
-                      {s.phone && (
-                        <a
-                          href={`tel:${s.phone}`}
-                          className="flex items-center gap-1 text-sky-600 hover:underline"
-                        >
-                          <Phone size={13} />
-                          {s.phone} ({s.parent_name || 'Parent'})
-                        </a>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Attendance Actions */}
-                  <div className="flex items-center gap-2">
                     {currentStatus && (
-                      <Badge variant={currentStatus === 'Present' ? 'success' : 'danger'}>
+                      <Badge variant={currentStatus === 'Present' ? 'success' : 'danger'} className="whitespace-nowrap shrink-0">
                         {currentStatus}
                       </Badge>
                     )}
-                    <Button
-                      size="sm"
-                      variant={currentStatus === 'Present' ? 'primary' : 'secondary'}
+                  </div>
+
+                  {s.phone && (
+                    <a
+                      href={`tel:${s.phone}`}
+                      className="inline-flex items-center gap-1 text-xs font-medium text-sky-600"
+                    >
+                      <Phone size={12} />
+                      {s.phone} ({s.parent_name || 'Parent'})
+                    </a>
+                  )}
+
+                  <div className="grid grid-cols-2 gap-2 pt-1">
+                    <button
+                      type="button"
                       onClick={() => handleMarkOne(s.student_id, 'Present')}
-                      className={`flex items-center gap-1 ${
+                      className={[
+                        'min-h-[44px] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 border transition-all active:scale-[0.98]',
                         currentStatus === 'Present'
-                          ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
-                          : 'hover:border-emerald-500 hover:text-emerald-600'
-                      }`}
+                          ? 'bg-emerald-600 border-emerald-600 text-white shadow-sm'
+                          : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-emerald-500 hover:text-emerald-600',
+                      ].join(' ')}
                     >
-                      <Check size={14} />
+                      <Check size={15} />
                       Present
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant={currentStatus === 'Absent' ? 'danger' : 'secondary'}
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => handleMarkOne(s.student_id, 'Absent')}
-                      className={`flex items-center gap-1 ${
+                      className={[
+                        'min-h-[44px] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 border transition-all active:scale-[0.98]',
                         currentStatus === 'Absent'
-                          ? 'bg-rose-600 hover:bg-rose-700 text-white'
-                          : 'hover:border-rose-500 hover:text-rose-600'
-                      }`}
+                          ? 'bg-rose-600 border-rose-600 text-white shadow-sm'
+                          : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-rose-500 hover:text-rose-600',
+                      ].join(' ')}
                     >
-                      <X size={14} />
+                      <X size={15} />
                       Absent
-                    </Button>
+                    </button>
                   </div>
                 </div>
               )
             })}
           </div>
-        </div>
+
+          {/* Desktop List (md+) — unchanged */}
+          <div className="hidden md:block bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+                {students.length} Allocated Students
+              </span>
+              <span className="text-xs text-slate-500 whitespace-nowrap">Trip Date: {selectedDate}</span>
+            </div>
+
+            <div className="divide-y divide-slate-100">
+              {students.map((s) => {
+                const currentStatus = statusMap[s.student_id]
+                return (
+                  <div
+                    key={s.student_id}
+                    className="p-5 flex items-center justify-between gap-4 hover:bg-slate-50/70 transition-colors"
+                  >
+                    {/* Student & Stop info */}
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-bold text-slate-800 text-base break-words">{s.student_name}</span>
+                        <span className="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded font-medium whitespace-nowrap">
+                          Class {s.student_class}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-500">
+                        <span className="flex items-center gap-1 text-slate-700 font-medium">
+                          <MapPin size={13} className="text-sky-500 shrink-0" />
+                          Stop: {s.pickup_point || 'Not specified'}
+                        </span>
+                        {s.phone && (
+                          <a
+                            href={`tel:${s.phone}`}
+                            className="flex items-center gap-1 text-sky-600 hover:underline whitespace-nowrap"
+                          >
+                            <Phone size={13} className="shrink-0" />
+                            {s.phone} ({s.parent_name || 'Parent'})
+                          </a>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Attendance Actions */}
+                    <div className="flex items-center gap-2 shrink-0">
+                      {currentStatus && (
+                        <Badge variant={currentStatus === 'Present' ? 'success' : 'danger'} className="whitespace-nowrap">
+                          {currentStatus}
+                        </Badge>
+                      )}
+                      <Button
+                        size="sm"
+                        variant={currentStatus === 'Present' ? 'primary' : 'secondary'}
+                        onClick={() => handleMarkOne(s.student_id, 'Present')}
+                        className={`flex items-center gap-1 ${
+                          currentStatus === 'Present'
+                            ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                            : 'hover:border-emerald-500 hover:text-emerald-600'
+                        }`}
+                      >
+                        <Check size={14} />
+                        Present
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant={currentStatus === 'Absent' ? 'danger' : 'secondary'}
+                        onClick={() => handleMarkOne(s.student_id, 'Absent')}
+                        className={`flex items-center gap-1 ${
+                          currentStatus === 'Absent'
+                            ? 'bg-rose-600 hover:bg-rose-700 text-white'
+                            : 'hover:border-rose-500 hover:text-rose-600'
+                        }`}
+                      >
+                        <X size={14} />
+                        Absent
+                      </Button>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        </>
       )}
     </div>
   )

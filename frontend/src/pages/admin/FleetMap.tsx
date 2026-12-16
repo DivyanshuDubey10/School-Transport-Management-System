@@ -9,6 +9,7 @@ import { LoadingSpinner } from '../../components/ui/LoadingSpinner'
 
 export default function FleetMap() {
   const [selectedBusId, setSelectedBusId] = useState<number | null>(null)
+  const [mobileTab, setMobileTab] = useState<'map' | 'buses'>('map')
 
   // Fetch all bus locations, refresh every 3 seconds
   const { data: fleet, isLoading, refetch, isFetching } = useQuery({
@@ -50,9 +51,9 @@ export default function FleetMap() {
     : [28.6139, 77.2090]
 
   return (
-    <div className="space-y-6 page-enter">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div className="space-y-3 lg:space-y-6 page-enter">
+      {/* Desktop Header (lg+) — unchanged */}
+      <div className="hidden lg:flex lg:items-center lg:justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 mb-1">
             <span className="text-xs uppercase tracking-wider text-sky-600 font-bold">
@@ -88,24 +89,76 @@ export default function FleetMap() {
         </div>
       </div>
 
+      {/* Mobile Compact Header + Segmented Switcher (<lg) */}
+      <div className="lg:hidden space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-xl border border-slate-200 shadow-sm text-xs font-medium text-slate-600">
+            <span className="h-2 w-2 rounded-full bg-emerald-500 pulse-dot shrink-0" />
+            <span>On Route: <b className="text-emerald-600">{activeBuses.length}</b>/{buses.length}</span>
+          </div>
+
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => refetch()}
+            leftIcon={<RefreshCw size={13} className={isFetching ? 'animate-spin text-sky-500' : ''} />}
+            className="min-h-[40px]"
+          >
+            Refresh
+          </Button>
+        </div>
+
+        <div className="grid grid-cols-2 gap-1 p-1 bg-slate-200/75 rounded-xl" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mobileTab === 'map'}
+            onClick={() => setMobileTab('map')}
+            className={[
+              'min-h-[40px] rounded-lg text-xs font-semibold transition-all active:scale-[0.98]',
+              mobileTab === 'map' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500',
+            ].join(' ')}
+          >
+            Map
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mobileTab === 'buses'}
+            onClick={() => setMobileTab('buses')}
+            className={[
+              'min-h-[40px] rounded-lg text-xs font-semibold transition-all active:scale-[0.98]',
+              mobileTab === 'buses' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500',
+            ].join(' ')}
+          >
+            Buses ({buses.length})
+          </button>
+        </div>
+      </div>
+
       {/* Main Grid: Map (Left) + Buses List (Right) */}
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-5">
         {/* Map View */}
-        <div className="lg:col-span-3 bg-white p-4 rounded-2xl border border-slate-200 shadow-card flex flex-col justify-between">
-          <div className="flex items-center justify-between mb-3 px-1">
+        <div
+          className={[
+            mobileTab === 'map' ? 'flex' : 'hidden',
+            'lg:flex lg:col-span-3 min-w-0 bg-white p-2.5 lg:p-4 rounded-2xl border border-slate-200 shadow-card flex-col justify-between',
+          ].join(' ')}
+        >
+          <div className="hidden lg:flex flex-wrap items-center justify-between gap-2 mb-3 px-1">
             <div className="flex items-center gap-2">
-              <Navigation size={18} className="text-sky-500" />
+              <Navigation size={18} className="text-sky-500 shrink-0" />
               <h2 className="text-sm font-bold text-slate-800">Bus Location Map</h2>
             </div>
             {selectedBus && (
-              <span className="text-xs text-slate-600">
+              <span className="text-xs text-slate-600 break-words">
                 Viewing: <b className="text-sky-600">{selectedBus.bus_number}</b> ({selectedBus.driver_name})
               </span>
             )}
           </div>
 
           {isLoading ? (
-            <div className="h-[520px] flex items-center justify-center">
+            <div className="h-[calc(100dvh-15rem)] min-h-[300px] lg:h-[520px] flex items-center justify-center">
               <LoadingSpinner size="lg" />
             </div>
           ) : (
@@ -116,12 +169,54 @@ export default function FleetMap() {
               zoom={selectedBus ? 15 : 13}
               buses={buses}
               waypoints={selectedBus?.waypoints || []}
-              height="520px"
+              heightClassName="h-[calc(100dvh-15rem)] min-h-[300px] lg:h-[520px]"
               onBusClick={(b) => setSelectedBusId(b.bus_id)}
             />
           )}
 
-          <div className="pt-3 px-1 flex flex-wrap items-center justify-between text-xs text-slate-500 border-t border-slate-100 mt-3">
+          {/* Mobile Docked Summary Card (<lg) */}
+          <div className="lg:hidden mt-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2.5">
+            <div className="min-w-0">
+              {selectedBus ? (
+                <>
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-bold text-slate-800 truncate">{selectedBus.bus_number}</span>
+                    <Badge variant={selectedBus.status === 'In Transit' || selectedBus.speed > 0 ? 'success' : 'neutral'} dot>
+                      {selectedBus.status}
+                    </Badge>
+                  </div>
+                  <p className="text-xs text-slate-500 truncate mt-0.5">
+                    {selectedBus.driver_name} • {Math.round(selectedBus.speed)} km/h
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="text-xs font-bold text-slate-800">Showing All Buses ({buses.length})</p>
+                  <p className="text-[11px] text-slate-500 truncate">Tap a marker or pick a bus to inspect route</p>
+                </>
+              )}
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {selectedBus && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedBusId(null)}
+                  className="min-h-[40px] px-2.5 rounded-lg text-xs font-semibold text-slate-600 bg-white border border-slate-200 active:scale-[0.98]"
+                >
+                  All
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setMobileTab('buses')}
+                className="min-h-[40px] px-3 rounded-lg text-xs font-semibold bg-sky-500 text-white active:scale-[0.98]"
+              >
+                Switch Bus
+              </button>
+            </div>
+          </div>
+
+          <div className="hidden lg:flex pt-3 px-1 flex-wrap items-center justify-between gap-2 text-xs text-slate-500 border-t border-slate-100 mt-3">
             <span className="flex items-center gap-2">
               <span>🚌 Bus</span> • <span>🏫 School</span> • <span>📍 Stops</span>
             </span>
@@ -130,7 +225,12 @@ export default function FleetMap() {
         </div>
 
         {/* Bus List on the right */}
-        <div className="space-y-3">
+        <div
+          className={[
+            mobileTab === 'buses' ? 'block' : 'hidden',
+            'lg:block space-y-3 min-w-0',
+          ].join(' ')}
+        >
           <div className="flex items-center justify-between px-1">
             <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider">
               All Buses ({buses.length})
@@ -138,14 +238,14 @@ export default function FleetMap() {
             {selectedBus && (
               <button
                 onClick={() => setSelectedBusId(null)}
-                className="text-xs text-sky-600 hover:underline font-semibold"
+                className="text-xs text-sky-600 hover:underline font-semibold py-1"
               >
                 Show All
               </button>
             )}
           </div>
 
-          <div className="space-y-2.5 max-h-[560px] overflow-y-auto pr-1">
+          <div className="space-y-2.5 lg:max-h-[560px] lg:overflow-y-auto lg:pr-1">
             {buses.length === 0 ? (
               <div className="bg-white p-6 rounded-2xl border border-slate-200 text-center text-xs text-slate-400">
                 No buses registered yet.
@@ -158,9 +258,12 @@ export default function FleetMap() {
                 return (
                   <div
                     key={b.bus_id}
-                    onClick={() => setSelectedBusId(b.bus_id)}
+                    onClick={() => {
+                      setSelectedBusId(b.bus_id)
+                      setMobileTab('map')
+                    }}
                     className={[
-                      'p-4 rounded-2xl border transition-all cursor-pointer text-left',
+                      'p-3.5 lg:p-4 rounded-xl lg:rounded-2xl border transition-all cursor-pointer text-left active:scale-[0.98]',
                       isSelected
                         ? 'bg-sky-50 border-sky-300 shadow-sm'
                         : 'bg-white border-slate-200 hover:border-slate-300 hover:shadow-card',

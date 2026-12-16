@@ -9,9 +9,9 @@ interface CardProps {
 
 const paddingClass = {
   none: '',
-  sm: 'p-4',
-  md: 'p-5',
-  lg: 'p-6',
+  sm: 'p-3.5 sm:p-4',
+  md: 'p-4 sm:p-5',
+  lg: 'p-4 sm:p-6',
 }
 
 export function Card({ children, className = '', padding = 'md', hover = false }: CardProps) {
@@ -43,16 +43,16 @@ interface KpiCardProps {
 
 export function KpiCard({ title, value, icon, iconBg = 'bg-sky-50', trend, trendUp, subtitle }: KpiCardProps) {
   return (
-    <Card className="relative overflow-hidden group transition-all duration-200 hover:shadow-card-hover hover:-translate-y-0.5">
+    <Card padding="none" className="relative overflow-hidden group transition-all duration-200 hover:shadow-card-hover hover:-translate-y-0.5 p-3 md:p-5">
       <div
         className="absolute top-0 right-0 w-24 h-24 rounded-full blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-current pointer-events-none"
         style={{ color: 'rgba(56,189,248,0.06)' }}
       />
-      <div className="flex items-start gap-4">
-        <div className={['p-3 rounded-xl flex-shrink-0', iconBg].join(' ')}>{icon}</div>
+      <div className="flex items-start gap-2.5 md:gap-4">
+        <div className={['p-2 md:p-3 rounded-xl flex-shrink-0', iconBg].join(' ')}>{icon}</div>
         <div className="flex-1 min-w-0">
-          <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">{title}</p>
-          <p className="text-3xl font-bold text-slate-800 mt-1 tracking-tight">{value}</p>
+          <p className="text-[11px] md:text-xs font-semibold text-slate-400 uppercase tracking-wider truncate">{title}</p>
+          <p className="text-xl md:text-3xl font-bold text-slate-800 mt-0.5 md:mt-1 tracking-tight">{value}</p>
           {trend && (
             <p
               className={[
@@ -63,7 +63,7 @@ export function KpiCard({ title, value, icon, iconBg = 'bg-sky-50', trend, trend
               {trendUp ? '↑' : '→'} {trend}
             </p>
           )}
-          {subtitle && <p className="text-xs text-slate-400 mt-0.5">{subtitle}</p>}
+          {subtitle && <p className="text-[11px] md:text-xs text-slate-400 mt-0.5 truncate">{subtitle}</p>}
         </div>
       </div>
     </Card>

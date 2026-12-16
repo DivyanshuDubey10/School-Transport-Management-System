@@ -12,6 +12,7 @@ interface LiveMapProps {
   waypoints?: Waypoint[]
   highlightStopName?: string
   height?: string
+  heightClassName?: string
   onBusClick?: (bus: BusTrackingData) => void
 }
 
@@ -109,6 +110,7 @@ export function LiveMap({
   waypoints = [],
   highlightStopName,
   height = '420px',
+  heightClassName,
   onBusClick,
 }: LiveMapProps) {
   const mapContainerRef = useRef<HTMLDivElement>(null)
@@ -142,12 +144,24 @@ export function LiveMap({
       mapInstanceRef.current = map
       centeredForFocusRef.current = hasExplicitCenter !== false
 
+      const container = mapContainerRef.current
       const resizeTimer = setTimeout(() => {
         map.invalidateSize()
       }, 200)
 
+      let resizeObserver: ResizeObserver | null = null
+      if (typeof ResizeObserver !== 'undefined') {
+        resizeObserver = new ResizeObserver(() => {
+          map.invalidateSize()
+        })
+        resizeObserver.observe(container)
+      }
+
       return () => {
         clearTimeout(resizeTimer)
+        if (resizeObserver) {
+          resizeObserver.disconnect()
+        }
         map.remove()
         mapInstanceRef.current = null
         centeredForFocusRef.current = false
@@ -286,8 +300,13 @@ export function LiveMap({
   return (
     <div
       ref={mapContainerRef}
-      style={{ height, width: '100%' }}
-      className="rounded-2xl overflow-hidden border border-slate-200 shadow-inner z-0"
+      style={heightClassName ? { width: '100%' } : { height, width: '100%' }}
+      className={[
+        'isolate relative z-0 w-full rounded-2xl overflow-hidden border border-slate-200 shadow-inner',
+        heightClassName ?? '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
     />
   )
 }

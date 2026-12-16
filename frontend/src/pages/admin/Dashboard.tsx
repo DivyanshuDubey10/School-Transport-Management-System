@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
@@ -25,6 +26,7 @@ const QUICK_ACTIONS = [
 
 export default function Dashboard() {
   const navigate = useNavigate()
+  const [mobileTab, setMobileTab] = useState<'occupancy' | 'fees' | 'overview'>('occupancy')
   const { data, isLoading, error } = useQuery({
     queryKey: ['dashboard'],
     queryFn: getDashboard,
@@ -48,9 +50,9 @@ export default function Dashboard() {
   const paidPct = Math.round((fee_status.paid / total) * 100)
 
   return (
-    <div className="space-y-6 page-enter">
-      {/* Header */}
-      <div className="flex items-end justify-between">
+    <div className="space-y-4 md:space-y-6 page-enter">
+      {/* Desktop Header (md+) — unchanged */}
+      <div className="hidden md:flex items-end justify-between">
         <div>
           <p className="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-1">Overview</p>
           <h1 className="text-2xl font-bold text-slate-800">Dashboard</h1>
@@ -60,8 +62,8 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      {/* KPI Cards (tight 2x2 on mobile) */}
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-2.5 md:gap-4">
         <KpiCard
           title="Total Students"
           value={stats.total_students}
@@ -92,11 +94,41 @@ export default function Dashboard() {
         />
       </div>
 
+      {/* Mobile Segmented Control (<md) */}
+      <div className="md:hidden grid grid-cols-3 gap-1 p-1 bg-slate-200/70 rounded-xl" role="tablist">
+        {([
+          { id: 'occupancy', label: 'Occupancy' },
+          { id: 'fees', label: 'Fees' },
+          { id: 'overview', label: 'Overview' },
+        ] as const).map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={mobileTab === tab.id}
+            onClick={() => setMobileTab(tab.id)}
+            className={[
+              'min-h-[40px] rounded-lg text-xs font-semibold transition-all active:scale-[0.98]',
+              mobileTab === tab.id
+                ? 'bg-white text-slate-800 shadow-sm'
+                : 'text-slate-500 hover:text-slate-700',
+            ].join(' ')}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
       {/* Charts */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
         {/* Bar Chart */}
-        <div className="xl:col-span-2 bg-white rounded-2xl border border-slate-100 shadow-card p-6">
-          <div className="flex items-start justify-between mb-5">
+        <div
+          className={[
+            mobileTab === 'occupancy' ? 'block' : 'hidden',
+            'md:block xl:col-span-2 min-w-0 bg-white rounded-2xl border border-slate-100 shadow-card p-4 sm:p-6',
+          ].join(' ')}
+        >
+          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2 mb-5">
             <div>
               <h2 className="text-sm font-bold text-slate-700">Route Occupancy</h2>
               <p className="text-xs text-slate-400 mt-0.5">Students vs capacity per route</p>
@@ -113,32 +145,39 @@ export default function Dashboard() {
             </div>
           </div>
           {route_occupancy.length === 0 ? (
-            <div className="flex items-center justify-center h-48 text-slate-400 text-sm">No route data yet</div>
+            <div className="flex items-center justify-center h-[240px] sm:h-[300px] text-slate-400 text-sm">No route data yet</div>
           ) : (
-            <ResponsiveContainer width="100%" height={250}>
-              <BarChart data={route_occupancy} barGap={4} barCategoryGap="30%">
-                <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" vertical={false} />
-                <XAxis dataKey="route_name" tick={{ fontSize: 11, fill: '#94A3B8' }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 11, fill: '#94A3B8' }} axisLine={false} tickLine={false} />
-                <Tooltip
-                  contentStyle={{
-                    borderRadius: 10,
-                    border: '1px solid #E2E8F0',
-                    fontSize: 12,
-                    boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
-                  }}
-                  cursor={{ fill: 'rgba(0,0,0,0.02)' }}
-                />
-                <Bar dataKey="students" name="Students" fill="#38BDF8" radius={[5, 5, 0, 0]} />
-                <Bar dataKey="capacity" name="Capacity" fill="#E2E8F0" radius={[5, 5, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
+            <div className="w-full min-w-0 h-[240px] sm:h-[300px]">
+              <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
+                <BarChart data={route_occupancy} barGap={4} barCategoryGap="30%">
+                  <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" vertical={false} />
+                  <XAxis dataKey="route_name" tick={{ fontSize: 11, fill: '#94A3B8' }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 11, fill: '#94A3B8' }} axisLine={false} tickLine={false} width={32} />
+                  <Tooltip
+                    contentStyle={{
+                      borderRadius: 10,
+                      border: '1px solid #E2E8F0',
+                      fontSize: 12,
+                      boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
+                    }}
+                    cursor={{ fill: 'rgba(0,0,0,0.02)' }}
+                  />
+                  <Bar dataKey="students" name="Students" fill="#38BDF8" radius={[5, 5, 0, 0]} />
+                  <Bar dataKey="capacity" name="Capacity" fill="#E2E8F0" radius={[5, 5, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
           )}
         </div>
 
         {/* Pie Chart */}
-        <div className="bg-white rounded-2xl border border-slate-100 shadow-card p-6 flex flex-col justify-between">
-          <div>
+        <div
+          className={[
+            mobileTab === 'fees' ? 'flex' : 'hidden',
+            'md:flex min-w-0 bg-white rounded-2xl border border-slate-100 shadow-card p-4 sm:p-6 flex-col justify-between',
+          ].join(' ')}
+        >
+          <div className="min-w-0">
             <div className="mb-4">
               <h2 className="text-sm font-bold text-slate-700">Fee Status</h2>
               <p className="text-xs text-slate-400 mt-0.5">Payment collection overview</p>
@@ -154,26 +193,28 @@ export default function Dashboard() {
                 <p className="text-xs text-orange-400 font-medium">Pending</p>
               </div>
             </div>
-            <ResponsiveContainer width="100%" height={170}>
-              <PieChart>
-                <Pie
-                  data={pieData}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={50}
-                  outerRadius={75}
-                  paddingAngle={3}
-                  dataKey="value"
-                  strokeWidth={0}
-                >
-                  {pieData.map((_entry, index) => (
-                    <Cell key={`cell-${index}`} fill={PIE_COLORS[index]} />
-                  ))}
-                </Pie>
-                <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12 }} />
-                <Tooltip contentStyle={{ borderRadius: 10, border: '1px solid #E2E8F0', fontSize: 12 }} />
-              </PieChart>
-            </ResponsiveContainer>
+            <div className="w-full min-w-0 h-[240px] sm:h-[300px]">
+              <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
+                <PieChart>
+                  <Pie
+                    data={pieData}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={50}
+                    outerRadius={75}
+                    paddingAngle={3}
+                    dataKey="value"
+                    strokeWidth={0}
+                  >
+                    {pieData.map((_entry, index) => (
+                      <Cell key={`cell-${index}`} fill={PIE_COLORS[index]} />
+                    ))}
+                  </Pie>
+                  <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12 }} />
+                  <Tooltip contentStyle={{ borderRadius: 10, border: '1px solid #E2E8F0', fontSize: 12 }} />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
           </div>
           <div className="text-center pt-2 border-t border-slate-100">
             <p className="text-xl font-bold text-slate-800">{paidPct}%</p>
@@ -183,8 +224,13 @@ export default function Dashboard() {
       </div>
 
       {/* Quick Actions */}
-      <div className="bg-white rounded-2xl border border-slate-100 shadow-card p-6">
-        <div className="flex items-center justify-between mb-5">
+      <div
+        className={[
+          mobileTab === 'overview' ? 'block' : 'hidden',
+          'md:block bg-white rounded-2xl border border-slate-100 shadow-card p-4 sm:p-6',
+        ].join(' ')}
+      >
+        <div className="flex items-center justify-between mb-4 sm:mb-5">
           <div>
             <h2 className="text-sm font-bold text-slate-700">Quick Actions</h2>
             <p className="text-xs text-slate-400 mt-0.5">Navigate to any section quickly</p>
@@ -196,7 +242,7 @@ export default function Dashboard() {
               key={path}
               onClick={() => navigate(path)}
               className={[
-                'relative flex flex-col items-center justify-center gap-2.5 p-4 rounded-2xl font-semibold text-xs border transition-all duration-200 hover:scale-105 hover:shadow-md group',
+                'relative min-h-[76px] flex flex-col items-center justify-center gap-2 p-4 rounded-2xl font-semibold text-xs border transition-all duration-200 active:scale-[0.98] hover:scale-105 hover:shadow-md group',
                 color,
               ].join(' ')}
             >
