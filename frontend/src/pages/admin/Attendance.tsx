@@ -20,25 +20,25 @@ export default function Attendance() {
       key: 'date',
       header: 'Date',
       className: 'whitespace-nowrap',
-      render: (r) => <span className="font-mono text-xs text-slate-600 whitespace-nowrap">{r.date}</span>,
+      render: (r) => <span className="font-mono text-xs text-slate-600 dark:text-slate-400 whitespace-nowrap">{r.date}</span>,
     },
     {
       key: 'student_name',
       header: 'Student Name',
-      render: (r) => <span className="font-semibold text-slate-800">{r.student_name}</span>,
+      render: (r) => <span className="font-semibold text-slate-800 dark:text-slate-100">{r.student_name}</span>,
     },
     {
       key: 'student_class',
       header: 'Class',
       className: 'whitespace-nowrap',
-      render: (r) => <span className="text-slate-600 whitespace-nowrap">Class {r.student_class}</span>,
+      render: (r) => <span className="text-slate-600 dark:text-slate-300 whitespace-nowrap">Class {r.student_class}</span>,
     },
     {
       key: 'bus_number',
       header: 'Bus Vehicle',
       className: 'whitespace-nowrap',
       render: (r) => (
-        <span className="inline-flex items-center gap-1.5 font-medium text-slate-700 whitespace-nowrap">
+        <span className="inline-flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-200 whitespace-nowrap">
           🚌 {r.bus_number}
         </span>
       ),
@@ -64,8 +64,8 @@ export default function Attendance() {
       {/* Desktop Header (md+) — unchanged */}
       <div className="hidden md:flex sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-800 tracking-tight">Student Attendance Records</h1>
-          <p className="text-sm text-slate-500 mt-1">
+          <h1 className="text-2xl font-bold text-slate-800 dark:text-slate-100 tracking-tight">Student Attendance Records</h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
             Real-time daily boarding and attendance records logged by bus drivers.
           </p>
         </div>
@@ -87,7 +87,7 @@ export default function Attendance() {
             <LoadingSpinner size="lg" />
           </div>
         ) : records.length === 0 ? (
-          <div className="bg-white rounded-xl border border-slate-200 p-8 text-center text-sm text-slate-400">
+          <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-8 text-center text-sm text-slate-400 dark:text-slate-500">
             No attendance records found.
           </div>
         ) : (
@@ -97,14 +97,14 @@ export default function Attendance() {
             return (
               <div
                 key={`${r.date}-${r.student_name}-${idx}`}
-                className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm flex items-center justify-between gap-3"
+                className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-sm flex items-center justify-between gap-3"
               >
                 <div className="min-w-0">
-                  <h3 className="font-bold text-sm text-slate-800 truncate">{r.student_name}</h3>
-                  <p className="text-xs text-slate-500 mt-0.5 truncate">
+                  <h3 className="font-bold text-sm text-slate-800 dark:text-slate-100 truncate">{r.student_name}</h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
                     Class {r.student_class} • 🚌 {r.bus_number}
                   </p>
-                  <p className="text-[11px] font-mono text-slate-400 mt-1">{r.date}</p>
+                  <p className="text-[11px] font-mono text-slate-400 dark:text-slate-500 mt-1">{r.date}</p>
                 </div>
                 <Badge variant={isPresent ? 'success' : 'danger'} className="whitespace-nowrap shrink-0">
                   {isPresent ? '✓ Present' : '✗ Absent'}

@@ -60,17 +60,17 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           <div
             key={toast.id}
             className={[
-              'toast-enter flex items-start gap-3 bg-white rounded-xl shadow-lg border border-slate-100 border-l-4 px-4 py-3',
+              'toast-enter flex items-start gap-3 bg-white dark:bg-slate-900 rounded-xl shadow-lg border border-slate-100 dark:border-slate-800 border-l-4 px-4 py-3',
               borderColors[toast.type],
             ].join(' ')}
           >
             {icons[toast.type]}
-            <p className="text-sm text-slate-700 flex-1 min-w-0 break-words">{toast.message}</p>
+            <p className="text-sm text-slate-700 dark:text-slate-200 flex-1 min-w-0 break-words">{toast.message}</p>
             <button
               type="button"
               onClick={() => removeToast(toast.id)}
               aria-label="Dismiss notification"
-              className="p-1 -mr-1 text-slate-400 hover:text-slate-600 transition-colors shrink-0"
+              className="p-1 -mr-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors shrink-0"
             >
               <X size={14} />
             </button>

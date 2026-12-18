@@ -116,12 +116,12 @@ export default function Routes() {
       key: 'route_id',
       header: 'Route ID',
       className: 'whitespace-nowrap',
-      render: (r) => <span className="font-mono text-xs text-slate-500">#{r.id || r.route_id}</span>,
+      render: (r) => <span className="font-mono text-xs text-slate-500 dark:text-slate-400">#{r.id || r.route_id}</span>,
     },
     {
       key: 'route_name',
       header: 'Route Name',
-      render: (r) => <span className="font-semibold text-slate-800">{r.route_name}</span>,
+      render: (r) => <span className="font-semibold text-slate-800 dark:text-slate-100">{r.route_name}</span>,
     },
     {
       key: 'actions',
@@ -134,7 +134,7 @@ export default function Routes() {
             variant="ghost"
             onClick={() => openEdit(r)}
             aria-label="Edit route"
-            className="text-slate-600 hover:text-sky-600"
+            className="text-slate-600 dark:text-slate-400 hover:text-sky-600 dark:hover:text-sky-400"
           >
             <Pencil size={15} />
           </Button>
@@ -143,7 +143,7 @@ export default function Routes() {
             variant="ghost"
             onClick={() => setDeleteTarget(r)}
             aria-label="Delete route"
-            className="text-slate-600 hover:text-rose-600"
+            className="text-slate-600 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400"
           >
             <Trash2 size={15} />
           </Button>
@@ -157,8 +157,8 @@ export default function Routes() {
       {/* Desktop Header (md+) — unchanged */}
       <div className="hidden md:flex sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-800 tracking-tight">Designated Routes</h1>
-          <p className="text-sm text-slate-500 mt-1">
+          <h1 className="text-2xl font-bold text-slate-800 dark:text-slate-100 tracking-tight">Designated Routes</h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
             Manage school transport paths across city and suburban sectors.
           </p>
         </div>
@@ -197,18 +197,18 @@ export default function Routes() {
             <LoadingSpinner size="lg" />
           </div>
         ) : routes.length === 0 ? (
-          <div className="bg-white rounded-xl border border-slate-200 p-8 text-center text-sm text-slate-400">
+          <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-8 text-center text-sm text-slate-400 dark:text-slate-500">
             No routes found.
           </div>
         ) : (
           routes.map((r) => (
             <div
               key={r.id || r.route_id}
-              className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm flex items-center justify-between gap-3 active:scale-[0.99] transition-transform"
+              className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-sm flex items-center justify-between gap-3 active:scale-[0.99] transition-transform"
             >
               <div className="min-w-0">
-                <span className="font-mono text-[11px] text-slate-400">#{r.id || r.route_id}</span>
-                <h3 className="font-bold text-sm text-slate-800 truncate">{r.route_name}</h3>
+                <span className="font-mono text-[11px] text-slate-400 dark:text-slate-500">#{r.id || r.route_id}</span>
+                <h3 className="font-bold text-sm text-slate-800 dark:text-slate-100 truncate">{r.route_name}</h3>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
                 <Button
@@ -224,7 +224,7 @@ export default function Routes() {
                   size="sm"
                   variant="ghost"
                   onClick={() => setDeleteTarget(r)}
-                  className="min-h-[40px] px-2.5 text-rose-600 hover:bg-rose-50"
+                  className="min-h-[40px] px-2.5 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50"
                   aria-label="Delete route"
                 >
                   <Trash2 size={14} />
@@ -260,7 +260,7 @@ export default function Routes() {
             onChange={(e) => setForm({ ...form, route_name: e.target.value })}
             error={formErrors.route_name}
           />
-          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 sm:gap-3 pt-4 border-t border-slate-200">
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 sm:gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
             <Button type="button" variant="ghost" onClick={closeModal} className="w-full sm:w-auto">
               Cancel
             </Button>
@@ -281,9 +281,9 @@ export default function Routes() {
         onClose={() => setDeleteTarget(null)}
         title="Confirm Delete Route"
       >
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-slate-600 dark:text-slate-300">
           Are you sure you want to delete route{' '}
-          <strong className="text-slate-800">{deleteTarget?.route_name}</strong>?
+          <strong className="text-slate-800 dark:text-slate-100">{deleteTarget?.route_name}</strong>?
           This will unassign all buses and students associated with this route.
         </p>
         <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 sm:gap-3 mt-6">

@@ -84,9 +84,9 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-[100dvh] flex overflow-x-clip bg-white sm:bg-slate-50">
+    <div className="min-h-[100dvh] flex overflow-x-clip bg-white dark:bg-slate-950 sm:bg-slate-50 sm:dark:bg-slate-950 transition-colors duration-200">
       {/* Left panel — desktop brand showcase (lg+) */}
-      <div className="hidden lg:flex lg:w-1/2 relative bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 flex-col items-center justify-center p-14 overflow-hidden">
+      <div className="hidden lg:flex lg:w-1/2 relative bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 dark:from-[#060913] dark:via-slate-900 dark:to-[#060913] border-r border-transparent dark:border-slate-800/80 flex-col items-center justify-center p-14 overflow-hidden">
         <div className="absolute -top-24 -left-24 w-96 h-96 bg-sky-500/10 rounded-full blur-3xl" />
         <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl" />
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-accent/5 rounded-full blur-3xl" />
@@ -148,51 +148,52 @@ export default function Login() {
       </div>
 
       {/* Right panel — sign-in portal */}
-      <div className="flex-1 min-w-0 flex items-center justify-center p-4 sm:p-6 bg-white sm:bg-slate-50">
+      <div className="flex-1 min-w-0 flex items-center justify-center p-4 sm:p-6 bg-white dark:bg-slate-950 sm:bg-slate-50 sm:dark:bg-slate-950 transition-colors duration-200">
+
         <div className="w-full max-w-[440px]">
           {/* Mobile brand header + role strip (<lg) */}
           <div className="lg:hidden mb-4 sm:mb-6 space-y-2.5">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="p-2 bg-slate-900 rounded-xl shrink-0">
+              <div className="p-2 bg-slate-900 dark:bg-sky-500/15 dark:border dark:border-sky-400/20 rounded-xl shrink-0">
                 <Bus size={20} className="text-accent" />
               </div>
               <div className="min-w-0">
-                <span className="text-lg font-bold text-slate-800 tracking-tight block leading-tight">
+                <span className="text-lg font-bold text-slate-800 dark:text-slate-100 tracking-tight block leading-tight">
                   Neo<span className="text-accent">Yatra</span>
                 </span>
-                <p className="text-[11px] text-slate-400">
+                <p className="text-[11px] text-slate-400 dark:text-slate-400">
                   School Transport &amp; Fleet Portal
                 </p>
               </div>
             </div>
 
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 bg-slate-100 border border-slate-200/80 px-3 py-1 rounded-full">
+            <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 px-3 py-1 rounded-full">
               <span>Admin</span>
-              <span className="text-slate-300">·</span>
+              <span className="text-slate-300 dark:text-slate-600">·</span>
               <span>Driver</span>
-              <span className="text-slate-300">·</span>
+              <span className="text-slate-300 dark:text-slate-600">·</span>
               <span>Parent</span>
             </div>
           </div>
 
-          <div className="bg-transparent sm:bg-white rounded-none sm:rounded-3xl shadow-none sm:shadow-lg border-0 sm:border sm:border-slate-100 overflow-hidden">
+          <div className="bg-transparent sm:bg-white sm:dark:bg-slate-900 rounded-none sm:rounded-3xl shadow-none sm:shadow-lg border-0 sm:border sm:border-slate-100 sm:dark:border-slate-800 overflow-hidden transition-colors duration-200">
             <div className="hidden sm:block h-1 bg-gradient-to-r from-accent via-sky-400 to-blue-500" />
 
             <div className="px-0 py-1 sm:px-8 sm:py-8">
-              <h2 className="text-xl sm:text-2xl font-bold text-slate-800 mb-0.5 sm:mb-1">
+              <h2 className="text-xl sm:text-2xl font-bold text-slate-800 dark:text-slate-100 mb-0.5 sm:mb-1">
                 Sign in to your portal
               </h2>
-              <p className="text-xs sm:text-sm text-slate-400 mb-4 sm:mb-6">
+              <p className="text-xs sm:text-sm text-slate-400 dark:text-slate-400 mb-4 sm:mb-6">
                 Enter your institution code and account credentials
               </p>
 
               {error && (
                 <div
                   role="alert"
-                  className="mb-4 sm:mb-5 flex items-start gap-3 px-3.5 py-2.5 sm:px-4 sm:py-3 bg-red-50 border border-red-100 rounded-xl"
+                  className="mb-4 sm:mb-5 flex items-start gap-3 px-3.5 py-2.5 sm:px-4 sm:py-3 bg-red-50 dark:bg-rose-500/10 border border-red-100 dark:border-rose-500/25 rounded-xl"
                 >
                   <div className="mt-1 h-2 w-2 rounded-full bg-red-500 shrink-0" />
-                  <p className="text-xs sm:text-sm text-red-600 leading-snug">{error}</p>
+                  <p className="text-xs sm:text-sm text-red-600 dark:text-rose-300 leading-snug">{error}</p>
                 </div>
               )}
 
@@ -212,7 +213,7 @@ export default function Login() {
                     autoFocus
                   />
                   {!errors.schoolCode && (
-                    <p className="text-[11px] text-slate-400 mt-1">
+                    <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">
                       Provided by your school administrator
                     </p>
                   )}
@@ -247,7 +248,7 @@ export default function Login() {
                       type="button"
                       onClick={() => setShowPassword((v) => !v)}
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      className="min-h-[36px] min-w-[36px] flex items-center justify-center -mr-1 focus:outline-none text-slate-400 hover:text-slate-600 transition-colors"
+                      className="min-h-[36px] min-w-[36px] flex items-center justify-center -mr-1 focus:outline-none text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
                       tabIndex={-1}
                     >
                       {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -268,12 +269,12 @@ export default function Login() {
             </div>
 
             {/* Support & Trust Footer (both mobile and desktop) */}
-            <div className="mt-4 sm:mt-0 bg-slate-50 px-4 py-3 sm:px-8 sm:py-4 rounded-2xl sm:rounded-none border border-slate-200/70 sm:border-0 sm:border-t sm:border-slate-100 space-y-1 text-xs text-slate-500">
-              <p className="flex items-center gap-1.5 font-medium text-slate-600">
-                <Lock size={13} className="text-emerald-600 shrink-0" />
+            <div className="mt-4 sm:mt-0 bg-slate-50 dark:bg-slate-900 sm:dark:bg-slate-950/60 px-4 py-3 sm:px-8 sm:py-4 rounded-2xl sm:rounded-none border border-slate-200/70 dark:border-slate-800 sm:border-0 sm:border-t sm:border-slate-100 sm:dark:border-slate-800 space-y-1 text-xs text-slate-500 dark:text-slate-400">
+              <p className="flex items-center gap-1.5 font-medium text-slate-600 dark:text-slate-300">
+                <Lock size={13} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
                 <span>Encrypted session · Tenant-isolated school portal</span>
               </p>
-              <p className="text-[11px] text-slate-400 leading-relaxed">
+              <p className="text-[11px] text-slate-400 dark:text-slate-500 leading-relaxed">
                 Need credentials or a password reset? Contact your school transport administrator.
               </p>
             </div>

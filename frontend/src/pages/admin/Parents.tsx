@@ -139,7 +139,7 @@ export default function Parents() {
       key: 'name',
       header: 'Parent Name',
       sortable: true,
-      render: (r) => <span className="font-medium text-slate-800">{r.name || r.parent_name}</span>,
+      render: (r) => <span className="font-medium text-slate-800 dark:text-slate-100">{r.name || r.parent_name}</span>,
     },
     { key: 'phone', header: 'Phone', sortable: true, className: 'whitespace-nowrap' },
     { key: 'address', header: 'Address', className: 'min-w-[180px]' },
@@ -148,12 +148,12 @@ export default function Parents() {
       header: 'Pickup Point',
       className: 'whitespace-nowrap',
       render: (r) => (
-        <span className="inline-flex items-center gap-1.5 font-medium text-sky-700 bg-sky-50 px-2.5 py-0.5 rounded-full text-xs whitespace-nowrap">
+        <span className="inline-flex items-center gap-1.5 font-medium text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/60 px-2.5 py-0.5 rounded-full text-xs whitespace-nowrap">
           📍 {r.pickup_point}
         </span>
       ),
     },
-    { key: 'username', header: 'Username', className: 'text-slate-400 font-mono text-xs whitespace-nowrap' },
+    { key: 'username', header: 'Username', className: 'text-slate-400 dark:text-slate-500 font-mono text-xs whitespace-nowrap' },
     {
       key: 'actions',
       header: '',
@@ -163,7 +163,7 @@ export default function Parents() {
           <button
             type="button"
             onClick={() => openEdit(r)}
-            className="min-h-[40px] min-w-[40px] sm:min-h-0 sm:min-w-0 p-2 sm:p-1.5 flex items-center justify-center text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition-colors"
+            className="min-h-[40px] min-w-[40px] sm:min-h-0 sm:min-w-0 p-2 sm:p-1.5 flex items-center justify-center text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
             title="Edit"
             aria-label="Edit parent"
           >
@@ -172,7 +172,7 @@ export default function Parents() {
           <button
             type="button"
             onClick={() => setDeleteTarget(r)}
-            className="min-h-[40px] min-w-[40px] sm:min-h-0 sm:min-w-0 p-2 sm:p-1.5 flex items-center justify-center text-slate-400 hover:text-red-500 rounded-lg hover:bg-red-50 transition-colors"
+            className="min-h-[40px] min-w-[40px] sm:min-h-0 sm:min-w-0 p-2 sm:p-1.5 flex items-center justify-center text-slate-400 dark:text-slate-500 hover:text-red-500 dark:hover:text-red-400 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/50 transition-colors"
             title="Delete"
             aria-label="Delete parent"
           >
@@ -188,8 +188,8 @@ export default function Parents() {
       {/* Desktop Header (md+) — unchanged */}
       <div className="hidden md:flex sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-800">Parents</h1>
-          <p className="text-sm text-slate-500 mt-0.5">Manage parent accounts, contact details, and pickup points</p>
+          <h1 className="text-2xl font-bold text-slate-800 dark:text-slate-100">Parents</h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Manage parent accounts, contact details, and pickup points</p>
         </div>
         <Button onClick={openCreate} className="w-auto flex items-center gap-2">
           <Plus size={16} /> Register Parent
@@ -216,7 +216,7 @@ export default function Parents() {
             <LoadingSpinner size="md" />
           </div>
         ) : filtered.length === 0 ? (
-          <div className="bg-white rounded-xl border border-slate-200 p-8 text-center text-sm text-slate-400">
+          <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-8 text-center text-sm text-slate-400 dark:text-slate-500">
             No parents found.
           </div>
         ) : (
@@ -225,24 +225,24 @@ export default function Parents() {
             return (
               <div
                 key={pid}
-                className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm space-y-2.5 active:scale-[0.99] transition-transform"
+                className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-sm space-y-2.5 active:scale-[0.99] transition-transform"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <h3 className="font-bold text-sm text-slate-800 truncate">{p.name || p.parent_name}</h3>
-                    <p className="text-xs text-slate-400 font-mono truncate">@{p.username}</p>
+                    <h3 className="font-bold text-sm text-slate-800 dark:text-slate-100 truncate">{p.name || p.parent_name}</h3>
+                    <p className="text-xs text-slate-400 dark:text-slate-500 font-mono truncate">@{p.username}</p>
                   </div>
-                  <span className="inline-flex items-center gap-1 font-medium text-sky-700 bg-sky-50 px-2.5 py-0.5 rounded-full text-[11px] whitespace-nowrap shrink-0">
+                  <span className="inline-flex items-center gap-1 font-medium text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/60 px-2.5 py-0.5 rounded-full text-[11px] whitespace-nowrap shrink-0">
                     📍 {p.pickup_point}
                   </span>
                 </div>
 
-                <p className="text-xs text-slate-500 line-clamp-2">{p.address}</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2">{p.address}</p>
 
-                <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-100">
+                <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-100 dark:border-slate-800">
                   <a
                     href={`tel:${p.phone}`}
-                    className="min-h-[40px] inline-flex items-center gap-1.5 text-xs font-semibold text-sky-600"
+                    className="min-h-[40px] inline-flex items-center gap-1.5 text-xs font-semibold text-sky-600 dark:text-sky-400"
                   >
                     📞 {p.phone}
                   </a>
@@ -260,7 +260,7 @@ export default function Parents() {
                       size="sm"
                       variant="ghost"
                       onClick={() => setDeleteTarget(p)}
-                      className="min-h-[40px] px-2.5 text-red-500 hover:bg-red-50"
+                      className="min-h-[40px] px-2.5 text-red-500 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50"
                       aria-label="Delete parent"
                     >
                       <Trash2 size={14} />
@@ -329,7 +329,7 @@ export default function Parents() {
             required
           />
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 border-t border-slate-100 pt-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 border-t border-slate-100 dark:border-slate-800 pt-3">
             <Input
               label="Username"
               placeholder="e.g. parent12"
@@ -372,9 +372,9 @@ export default function Parents() {
         description="Are you sure you want to remove this parent? All linked students will also be deleted."
       >
         <div className="space-y-4">
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-slate-600 dark:text-slate-300">
             You are about to delete{' '}
-            <span className="font-semibold text-slate-800">
+            <span className="font-semibold text-slate-800 dark:text-slate-100">
               {deleteTarget?.name || deleteTarget?.parent_name}
             </span>
             .

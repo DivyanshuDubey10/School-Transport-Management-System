@@ -153,7 +153,7 @@ export default function Students() {
       key: 'name',
       header: 'Name',
       sortable: true,
-      render: (r) => <span className="font-medium text-slate-800">{r.name || r.student_name}</span>,
+      render: (r) => <span className="font-medium text-slate-800 dark:text-slate-100">{r.name || r.student_name}</span>,
     },
     {
       key: 'class_name',
@@ -173,7 +173,7 @@ export default function Students() {
       className: 'whitespace-nowrap',
       render: (r) => {
         const found = routes.find((rt) => (rt.id || rt.route_id) === r.route_id)
-        return r.route_name || found?.route_name || <span className="text-slate-400">Unassigned</span>
+        return r.route_name || found?.route_name || <span className="text-slate-400 dark:text-slate-500">Unassigned</span>
       },
     },
     {
@@ -181,7 +181,7 @@ export default function Students() {
       header: 'Fee Paid',
       className: 'whitespace-nowrap',
       render: (r) => (
-        <span className="text-emerald-600 font-medium">₹{(r.fee_paid || 0).toLocaleString()}</span>
+        <span className="text-emerald-600 dark:text-emerald-400 font-medium">₹{(r.fee_paid || 0).toLocaleString()}</span>
       ),
     },
     {
@@ -189,7 +189,7 @@ export default function Students() {
       header: 'Balance',
       className: 'whitespace-nowrap',
       render: (r) => (
-        <span className={r.fee_balance > 0 ? 'text-red-500 font-medium' : 'text-slate-400'}>
+        <span className={r.fee_balance > 0 ? 'text-red-500 dark:text-red-400 font-medium' : 'text-slate-400 dark:text-slate-500'}>
           {r.fee_balance > 0 ? `₹${r.fee_balance.toLocaleString()}` : 'Nil'}
         </span>
       ),
@@ -213,7 +213,7 @@ export default function Students() {
           <button
             type="button"
             onClick={() => openEdit(r)}
-            className="min-h-[40px] min-w-[40px] sm:min-h-0 sm:min-w-0 p-2 sm:p-1.5 flex items-center justify-center text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition-colors"
+            className="min-h-[40px] min-w-[40px] sm:min-h-0 sm:min-w-0 p-2 sm:p-1.5 flex items-center justify-center text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
             title="Edit"
             aria-label="Edit student"
           >
@@ -222,7 +222,7 @@ export default function Students() {
           <button
             type="button"
             onClick={() => setDeleteTarget(r)}
-            className="min-h-[40px] min-w-[40px] sm:min-h-0 sm:min-w-0 p-2 sm:p-1.5 flex items-center justify-center text-slate-400 hover:text-red-500 rounded-lg hover:bg-red-50 transition-colors"
+            className="min-h-[40px] min-w-[40px] sm:min-h-0 sm:min-w-0 p-2 sm:p-1.5 flex items-center justify-center text-slate-400 dark:text-slate-500 hover:text-red-500 dark:hover:text-red-400 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/50 transition-colors"
             title="Delete"
             aria-label="Delete student"
           >
@@ -238,8 +238,8 @@ export default function Students() {
       {/* Desktop Header (md+) — unchanged */}
       <div className="hidden md:flex sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-800">Students</h1>
-          <p className="text-sm text-slate-500 mt-0.5">Manage enrolled students and their route assignments</p>
+          <h1 className="text-2xl font-bold text-slate-800 dark:text-slate-100">Students</h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Manage enrolled students and their route assignments</p>
         </div>
         <Button onClick={openCreate} className="w-auto flex items-center gap-2">
           <Plus size={16} /> Enroll Student
@@ -266,7 +266,7 @@ export default function Students() {
             <LoadingSpinner size="md" />
           </div>
         ) : filtered.length === 0 ? (
-          <div className="bg-white rounded-xl border border-slate-200 p-8 text-center text-sm text-slate-400">
+          <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-8 text-center text-sm text-slate-400 dark:text-slate-500">
             No students found.
           </div>
         ) : (
@@ -280,13 +280,13 @@ export default function Students() {
             return (
               <div
                 key={sid}
-                className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm space-y-2.5 active:scale-[0.99] transition-transform"
+                className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-sm space-y-2.5 active:scale-[0.99] transition-transform"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <h3 className="font-bold text-sm text-slate-800 truncate">{s.name || s.student_name}</h3>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                      Class {s.class_name || s.student_class} • Route: <span className="font-medium text-slate-700">{routeName}</span>
+                    <h3 className="font-bold text-sm text-slate-800 dark:text-slate-100 truncate">{s.name || s.student_name}</h3>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                      Class {s.class_name || s.student_class} • Route: <span className="font-medium text-slate-700 dark:text-slate-200">{routeName}</span>
                     </p>
                   </div>
                   <Badge variant={statusVariant(s.transport_status)} dot className="whitespace-nowrap shrink-0">
@@ -294,11 +294,11 @@ export default function Students() {
                   </Badge>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 pt-1 border-t border-slate-100">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-300 pt-1 border-t border-slate-100 dark:border-slate-800">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <span>📞 {phone}</span>
-                    <span className="text-emerald-600 font-medium">Paid: ₹{(s.fee_paid || 0).toLocaleString()}</span>
-                    <span className={s.fee_balance > 0 ? 'text-red-500 font-medium' : 'text-slate-400'}>
+                    <span className="text-emerald-600 dark:text-emerald-400 font-medium">Paid: ₹{(s.fee_paid || 0).toLocaleString()}</span>
+                    <span className={s.fee_balance > 0 ? 'text-red-500 dark:text-red-400 font-medium' : 'text-slate-400 dark:text-slate-500'}>
                       Bal: {s.fee_balance > 0 ? `₹${s.fee_balance.toLocaleString()}` : 'Nil'}
                     </span>
                   </div>
@@ -316,7 +316,7 @@ export default function Students() {
                       size="sm"
                       variant="ghost"
                       onClick={() => setDeleteTarget(s)}
-                      className="min-h-[40px] px-2.5 text-red-500 hover:bg-red-50"
+                      className="min-h-[40px] px-2.5 text-red-500 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50"
                       aria-label="Delete student"
                     >
                       <Trash2 size={14} />
@@ -368,16 +368,16 @@ export default function Students() {
 
           {/* Parent Select */}
           <div>
-            <label className="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">
+            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1.5">
               Parent <span className="text-red-500">*</span>
             </label>
             <select
               value={form.parent_id || ''}
               onChange={(e) => setForm((f) => ({ ...f, parent_id: Number(e.target.value) }))}
               className={[
-                'w-full min-h-[44px] sm:min-h-0 px-3.5 py-2 text-base sm:text-sm bg-white border rounded-lg text-slate-700',
+                'w-full min-h-[44px] sm:min-h-0 px-3.5 py-2 text-base sm:text-sm bg-white dark:bg-slate-800/80 border rounded-lg text-slate-700 dark:text-slate-100',
                 'focus:outline-none focus:ring-2 focus:ring-sky-500/40 focus:border-sky-500 transition-all',
-                formErrors.parent_id ? 'border-red-400' : 'border-slate-200',
+                formErrors.parent_id ? 'border-red-400' : 'border-slate-200 dark:border-slate-700',
               ].join(' ')}
             >
               <option value="">Select a parent…</option>
@@ -387,12 +387,12 @@ export default function Students() {
                 </option>
               ))}
             </select>
-            {formErrors.parent_id && <p className="text-xs text-red-500 mt-1">{formErrors.parent_id}</p>}
+            {formErrors.parent_id && <p className="text-xs text-red-500 dark:text-red-400 mt-1">{formErrors.parent_id}</p>}
           </div>
 
           {/* Route Select */}
           <div>
-            <label className="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">
+            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1.5">
               Assigned Route
             </label>
             <select
@@ -400,7 +400,7 @@ export default function Students() {
               onChange={(e) =>
                 setForm((f) => ({ ...f, route_id: e.target.value ? Number(e.target.value) : null }))
               }
-              className="w-full min-h-[44px] sm:min-h-0 px-3.5 py-2 text-base sm:text-sm bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-500/40 focus:border-sky-500 transition-all"
+              className="w-full min-h-[44px] sm:min-h-0 px-3.5 py-2 text-base sm:text-sm bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-700 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500/40 focus:border-sky-500 transition-all"
             >
               <option value="">No route assigned</option>
               {routes.map((r: Route) => (
@@ -454,9 +454,9 @@ export default function Students() {
         description="Are you sure you want to remove this student? This action cannot be undone."
       >
         <div className="space-y-4">
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-slate-600 dark:text-slate-300">
             You are about to delete{' '}
-            <span className="font-semibold text-slate-800">
+            <span className="font-semibold text-slate-800 dark:text-slate-100">
               {deleteTarget?.name || deleteTarget?.student_name}
             </span>
             .

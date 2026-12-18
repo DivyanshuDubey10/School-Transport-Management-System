@@ -23,7 +23,7 @@ function SkeletonRow({ cols }: { cols: number }) {
     <tr>
       {Array.from({ length: cols }).map((_, i) => (
         <td key={i} className="px-4 py-3">
-          <div className="skeleton h-4 rounded bg-slate-100 animate-pulse" />
+          <div className="skeleton h-4 rounded" />
         </td>
       ))}
     </tr>
@@ -74,16 +74,16 @@ export function Table<T>({
   }
 
   return (
-    <div className="w-full overflow-x-auto -mx-0 rounded-xl border border-slate-200 bg-white shadow-sm">
-      <table className="min-w-full divide-y divide-slate-100 text-sm">
-        <thead className="bg-slate-50">
+    <div className="w-full overflow-x-auto -mx-0 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm transition-colors duration-200">
+      <table className="min-w-full divide-y divide-slate-100 dark:divide-slate-800 text-sm">
+        <thead className="bg-slate-50 dark:bg-slate-800/60">
           <tr>
             {columns.map((col) => (
               <th
                 key={String(col.key)}
                 className={[
-                  'px-3 py-2.5 sm:px-4 sm:py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wide select-none whitespace-nowrap',
-                  col.sortable ? 'cursor-pointer hover:text-slate-700' : '',
+                  'px-3 py-2.5 sm:px-4 sm:py-3 text-left text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide select-none whitespace-nowrap',
+                  col.sortable ? 'cursor-pointer hover:text-slate-700 dark:hover:text-slate-200' : '',
                   col.className ?? '',
                 ].join(' ')}
                 onClick={col.sortable ? () => handleSort(String(col.key)) : undefined}
@@ -97,7 +97,7 @@ export function Table<T>({
                         className={
                           sortKey === String(col.key) && sortDir === 'asc'
                             ? 'text-sky-500'
-                            : 'text-slate-300'
+                            : 'text-slate-300 dark:text-slate-600'
                         }
                       />
                       <ChevronDown
@@ -105,7 +105,7 @@ export function Table<T>({
                         className={
                           sortKey === String(col.key) && sortDir === 'desc'
                             ? 'text-sky-500'
-                            : 'text-slate-300'
+                            : 'text-slate-300 dark:text-slate-600'
                         }
                       />
                     </span>
@@ -115,7 +115,7 @@ export function Table<T>({
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100">
+        <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
           {isLoading ? (
             Array.from({ length: 6 }).map((_, i) => (
               <SkeletonRow key={i} cols={columns.length} />
@@ -124,7 +124,7 @@ export function Table<T>({
             <tr>
               <td
                 colSpan={columns.length}
-                className="px-4 py-12 text-center text-slate-400"
+                className="px-4 py-12 text-center text-slate-400 dark:text-slate-500"
               >
                 {emptyMessage}
               </td>
@@ -133,12 +133,12 @@ export function Table<T>({
             sorted.map((row, idx) => (
               <tr
                 key={getRowKey(row, idx)}
-                className="hover:bg-slate-50/70 transition-colors"
+                className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
               >
                 {columns.map((col) => (
                   <td
                     key={String(col.key)}
-                    className={['px-3 py-2.5 sm:px-4 sm:py-3 text-slate-700', col.className ?? ''].join(' ')}
+                    className={['px-3 py-2.5 sm:px-4 sm:py-3 text-slate-700 dark:text-slate-300', col.className ?? ''].join(' ')}
                   >
                     {col.render
                       ? col.render(row)

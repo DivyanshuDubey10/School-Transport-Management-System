@@ -223,8 +223,8 @@ export function LiveMap({
       const marker = L.marker([w.lat, w.lng], { icon })
       marker.bindPopup(`
         <div style="font-family: sans-serif; font-size: 12px; padding: 2px;">
-          <p style="font-weight: 700; color: #1E293B; margin: 0 0 4px 0;">${safeName}</p>
-          <p style="color: #64748B; margin: 0;">Type: <b>${safeType}</b></p>
+          <p style="font-weight: 700; color: var(--map-popup-title, #1E293B); margin: 0 0 4px 0;">${safeName}</p>
+          <p style="color: var(--map-popup-muted, #64748B); margin: 0;">Type: <b>${safeType}</b></p>
         </div>
       `)
       markersLayer.addLayer(marker)
@@ -271,12 +271,12 @@ export function LiveMap({
       marker.bindPopup(`
         <div style="font-family: sans-serif; font-size: 12px; min-width: 180px;">
           <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
-            <div style="font-weight: 800; font-size: 13px; color: #0284C7;">
+            <div style="font-weight: 800; font-size: 13px; color: #38BDF8;">
               🚌 ${safeBusNumber}
             </div>
             ${b.is_stale ? '<span style="background: #FEF2F2; color: #991B1B; padding: 1px 5px; border-radius: 4px; font-size: 9px; font-weight: bold;">STALE</span>' : ''}
           </div>
-          <div style="color: #334155; line-height: 1.4;">
+          <div style="color: var(--map-popup-body, #334155); line-height: 1.4;">
             <p style="margin: 2px 0;">Driver: <b>${safeDriverName}</b></p>
             <p style="margin: 2px 0;">Route: <b>${safeRouteName}</b></p>
             <p style="margin: 2px 0;">Next Stop: <b>${safeNextStop}</b></p>
@@ -302,7 +302,7 @@ export function LiveMap({
       ref={mapContainerRef}
       style={heightClassName ? { width: '100%' } : { height, width: '100%' }}
       className={[
-        'isolate relative z-0 w-full rounded-2xl overflow-hidden border border-slate-200 shadow-inner',
+        'isolate relative z-0 w-full rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 shadow-inner',
         heightClassName ?? '',
       ]
         .filter(Boolean)

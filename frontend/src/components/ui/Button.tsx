@@ -16,15 +16,15 @@ const variantClasses: Record<Variant, string> = {
   primary:
     'bg-gradient-to-b from-sky-400 to-sky-500 text-white shadow-sm hover:from-sky-300 hover:to-sky-400 active:scale-[0.98] focus:ring-2 focus:ring-sky-500/40',
   secondary:
-    'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 active:scale-[0.98] focus:ring-2 focus:ring-slate-200 shadow-sm',
+    'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700/80 active:scale-[0.98] focus:ring-2 focus:ring-slate-200 dark:focus:ring-slate-700 shadow-sm',
   danger:
     'bg-gradient-to-b from-rose-500 to-rose-600 text-white shadow-sm hover:from-rose-400 hover:to-rose-500 active:scale-[0.98] focus:ring-2 focus:ring-rose-500/40',
   ghost:
-    'bg-transparent text-slate-600 hover:bg-slate-100 active:scale-[0.98] focus:ring-2 focus:ring-slate-200',
+    'bg-transparent text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 active:scale-[0.98] focus:ring-2 focus:ring-slate-200 dark:focus:ring-slate-700',
   success:
     'bg-gradient-to-b from-emerald-500 to-emerald-600 text-white shadow-sm hover:from-emerald-400 hover:to-emerald-500 active:scale-[0.98] focus:ring-2 focus:ring-emerald-500/40',
   outline:
-    'border border-slate-200 text-slate-700 bg-white hover:bg-slate-50 active:scale-[0.98] focus:ring-2 focus:ring-slate-200',
+    'border border-slate-200 text-slate-700 bg-white hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 active:scale-[0.98] focus:ring-2 focus:ring-slate-200 dark:focus:ring-slate-700',
 }
 
 const sizeClasses: Record<Size, string> = {

@@ -52,30 +52,30 @@ export default function FleetMap() {
 
   return (
     <div className="space-y-3 lg:space-y-6 page-enter">
-      {/* Desktop Header (lg+) — unchanged */}
+      {/* Desktop Header (lg+) */}
       <div className="hidden lg:flex lg:items-center lg:justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="text-xs uppercase tracking-wider text-sky-600 font-bold">
+            <span className="text-xs uppercase tracking-wider text-sky-600 dark:text-sky-400 font-bold">
               Live Map
             </span>
-            <span className="text-slate-300">•</span>
-            <span className="text-xs font-semibold text-emerald-600 flex items-center gap-1.5">
+            <span className="text-slate-300 dark:text-slate-600">•</span>
+            <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
               <span className="h-2 w-2 rounded-full bg-emerald-500 pulse-dot" />
               Live Updates
             </span>
           </div>
-          <h1 className="text-2xl font-bold text-slate-800">Live Bus Tracking</h1>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <h1 className="text-2xl font-bold text-slate-800 dark:text-slate-100">Live Bus Tracking</h1>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
             Monitor all school buses, their routes, and current locations in real-time.
           </p>
         </div>
 
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 bg-white px-3.5 py-2 rounded-xl border border-slate-200 shadow-sm text-xs font-medium text-slate-600">
-            <span>On Route: <b className="text-emerald-600">{activeBuses.length}</b></span>
-            <span className="text-slate-300">|</span>
-            <span>Total Buses: <b className="text-slate-800">{buses.length}</b></span>
+          <div className="flex items-center gap-2 bg-white dark:bg-slate-900 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm text-xs font-medium text-slate-600 dark:text-slate-300">
+            <span>On Route: <b className="text-emerald-600 dark:text-emerald-400">{activeBuses.length}</b></span>
+            <span className="text-slate-300 dark:text-slate-700">|</span>
+            <span>Total Buses: <b className="text-slate-800 dark:text-slate-100">{buses.length}</b></span>
           </div>
 
           <Button
@@ -92,9 +92,9 @@ export default function FleetMap() {
       {/* Mobile Compact Header + Segmented Switcher (<lg) */}
       <div className="lg:hidden space-y-2.5">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-xl border border-slate-200 shadow-sm text-xs font-medium text-slate-600">
+          <div className="flex items-center gap-2 bg-white dark:bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm text-xs font-medium text-slate-600 dark:text-slate-300">
             <span className="h-2 w-2 rounded-full bg-emerald-500 pulse-dot shrink-0" />
-            <span>On Route: <b className="text-emerald-600">{activeBuses.length}</b>/{buses.length}</span>
+            <span>On Route: <b className="text-emerald-600 dark:text-emerald-400">{activeBuses.length}</b>/{buses.length}</span>
           </div>
 
           <Button
@@ -108,7 +108,7 @@ export default function FleetMap() {
           </Button>
         </div>
 
-        <div className="grid grid-cols-2 gap-1 p-1 bg-slate-200/75 rounded-xl" role="tablist">
+        <div className="grid grid-cols-2 gap-1 p-1 bg-slate-200/75 dark:bg-slate-800/90 rounded-xl" role="tablist">
           <button
             type="button"
             role="tab"
@@ -116,7 +116,9 @@ export default function FleetMap() {
             onClick={() => setMobileTab('map')}
             className={[
               'min-h-[40px] rounded-lg text-xs font-semibold transition-all active:scale-[0.98]',
-              mobileTab === 'map' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500',
+              mobileTab === 'map'
+                ? 'bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 shadow-sm'
+                : 'text-slate-500 dark:text-slate-400',
             ].join(' ')}
           >
             Map
@@ -128,7 +130,9 @@ export default function FleetMap() {
             onClick={() => setMobileTab('buses')}
             className={[
               'min-h-[40px] rounded-lg text-xs font-semibold transition-all active:scale-[0.98]',
-              mobileTab === 'buses' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500',
+              mobileTab === 'buses'
+                ? 'bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 shadow-sm'
+                : 'text-slate-500 dark:text-slate-400',
             ].join(' ')}
           >
             Buses ({buses.length})
@@ -142,17 +146,17 @@ export default function FleetMap() {
         <div
           className={[
             mobileTab === 'map' ? 'flex' : 'hidden',
-            'lg:flex lg:col-span-3 min-w-0 bg-white p-2.5 lg:p-4 rounded-2xl border border-slate-200 shadow-card flex-col justify-between',
+            'lg:flex lg:col-span-3 min-w-0 bg-white dark:bg-slate-900 p-2.5 lg:p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-card flex-col justify-between transition-colors duration-200',
           ].join(' ')}
         >
           <div className="hidden lg:flex flex-wrap items-center justify-between gap-2 mb-3 px-1">
             <div className="flex items-center gap-2">
               <Navigation size={18} className="text-sky-500 shrink-0" />
-              <h2 className="text-sm font-bold text-slate-800">Bus Location Map</h2>
+              <h2 className="text-sm font-bold text-slate-800 dark:text-slate-100">Bus Location Map</h2>
             </div>
             {selectedBus && (
-              <span className="text-xs text-slate-600 break-words">
-                Viewing: <b className="text-sky-600">{selectedBus.bus_number}</b> ({selectedBus.driver_name})
+              <span className="text-xs text-slate-600 dark:text-slate-300 break-words">
+                Viewing: <b className="text-sky-600 dark:text-sky-400">{selectedBus.bus_number}</b> ({selectedBus.driver_name})
               </span>
             )}
           </div>
@@ -175,24 +179,24 @@ export default function FleetMap() {
           )}
 
           {/* Mobile Docked Summary Card (<lg) */}
-          <div className="lg:hidden mt-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2.5">
+          <div className="lg:hidden mt-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 flex items-center justify-between gap-2.5">
             <div className="min-w-0">
               {selectedBus ? (
                 <>
                   <div className="flex items-center gap-2">
-                    <span className="text-sm font-bold text-slate-800 truncate">{selectedBus.bus_number}</span>
+                    <span className="text-sm font-bold text-slate-800 dark:text-slate-100 truncate">{selectedBus.bus_number}</span>
                     <Badge variant={selectedBus.status === 'In Transit' || selectedBus.speed > 0 ? 'success' : 'neutral'} dot>
                       {selectedBus.status}
                     </Badge>
                   </div>
-                  <p className="text-xs text-slate-500 truncate mt-0.5">
+                  <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
                     {selectedBus.driver_name} • {Math.round(selectedBus.speed)} km/h
                   </p>
                 </>
               ) : (
                 <>
-                  <p className="text-xs font-bold text-slate-800">Showing All Buses ({buses.length})</p>
-                  <p className="text-[11px] text-slate-500 truncate">Tap a marker or pick a bus to inspect route</p>
+                  <p className="text-xs font-bold text-slate-800 dark:text-slate-100">Showing All Buses ({buses.length})</p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">Tap a marker or pick a bus to inspect route</p>
                 </>
               )}
             </div>
@@ -201,7 +205,7 @@ export default function FleetMap() {
                 <button
                   type="button"
                   onClick={() => setSelectedBusId(null)}
-                  className="min-h-[40px] px-2.5 rounded-lg text-xs font-semibold text-slate-600 bg-white border border-slate-200 active:scale-[0.98]"
+                  className="min-h-[40px] px-2.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 active:scale-[0.98]"
                 >
                   All
                 </button>
@@ -216,7 +220,7 @@ export default function FleetMap() {
             </div>
           </div>
 
-          <div className="hidden lg:flex pt-3 px-1 flex-wrap items-center justify-between gap-2 text-xs text-slate-500 border-t border-slate-100 mt-3">
+          <div className="hidden lg:flex pt-3 px-1 flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 border-t border-slate-100 dark:border-slate-800 mt-3">
             <span className="flex items-center gap-2">
               <span>🚌 Bus</span> • <span>🏫 School</span> • <span>📍 Stops</span>
             </span>
@@ -232,13 +236,13 @@ export default function FleetMap() {
           ].join(' ')}
         >
           <div className="flex items-center justify-between px-1">
-            <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+            <h3 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
               All Buses ({buses.length})
             </h3>
             {selectedBus && (
               <button
                 onClick={() => setSelectedBusId(null)}
-                className="text-xs text-sky-600 hover:underline font-semibold py-1"
+                className="text-xs text-sky-600 dark:text-sky-400 hover:underline font-semibold py-1"
               >
                 Show All
               </button>
@@ -247,7 +251,7 @@ export default function FleetMap() {
 
           <div className="space-y-2.5 lg:max-h-[560px] lg:overflow-y-auto lg:pr-1">
             {buses.length === 0 ? (
-              <div className="bg-white p-6 rounded-2xl border border-slate-200 text-center text-xs text-slate-400">
+              <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 text-center text-xs text-slate-400">
                 No buses registered yet.
               </div>
             ) : (
@@ -265,18 +269,18 @@ export default function FleetMap() {
                     className={[
                       'p-3.5 lg:p-4 rounded-xl lg:rounded-2xl border transition-all cursor-pointer text-left active:scale-[0.98]',
                       isSelected
-                        ? 'bg-sky-50 border-sky-300 shadow-sm'
-                        : 'bg-white border-slate-200 hover:border-slate-300 hover:shadow-card',
+                        ? 'bg-sky-50 border-sky-300 dark:bg-sky-500/15 dark:border-sky-500/40 shadow-sm'
+                        : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 hover:shadow-card',
                     ].join(' ')}
                   >
                     <div className="flex items-center justify-between mb-2">
-                      <span className="font-bold text-sm text-slate-800 flex items-center gap-1.5">
+                      <span className="font-bold text-sm text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
                         <Bus size={15} className="text-sky-500" />
                         {b.bus_number}
                       </span>
                       <div className="flex items-center gap-1.5">
                         {b.is_stale && (
-                          <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800">
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
                             STALE
                           </span>
                         )}
@@ -286,7 +290,7 @@ export default function FleetMap() {
                       </div>
                     </div>
 
-                    <div className="space-y-1 text-xs text-slate-600">
+                    <div className="space-y-1 text-xs text-slate-600 dark:text-slate-300">
                       <p className="flex items-center gap-1.5">
                         <User size={12} className="text-slate-400" />
                         <span>Driver: {b.driver_name}</span>
@@ -296,7 +300,7 @@ export default function FleetMap() {
                         <span className="text-slate-400">
                           {b.accuracy_metres != null ? `±${Math.round(b.accuracy_metres)}m (${b.gps_quality || 'GPS'})` : 'Speed:'}
                         </span>
-                        <span className="font-semibold text-slate-700">{Math.round(b.speed)} km/h</span>
+                        <span className="font-semibold text-slate-700 dark:text-slate-200">{Math.round(b.speed)} km/h</span>
                       </div>
                     </div>
                   </div>

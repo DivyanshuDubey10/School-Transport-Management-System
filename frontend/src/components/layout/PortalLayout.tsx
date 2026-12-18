@@ -10,7 +10,7 @@ interface PortalLayoutProps {
 
 export function PortalLayout({ navItems, role }: PortalLayoutProps) {
   return (
-    <div className="min-h-[100dvh] bg-bg-main overflow-x-clip flex">
+    <div className="min-h-[100dvh] bg-bg-main dark:bg-slate-950 text-slate-800 dark:text-slate-100 overflow-x-clip flex transition-colors duration-200">
       <Sidebar navItems={navItems} role={role} />
       <div className="flex-1 min-w-0 flex flex-col lg:pl-60">
         <TopBar />

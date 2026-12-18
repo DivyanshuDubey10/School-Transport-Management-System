@@ -18,7 +18,7 @@ export function Card({ children, className = '', padding = 'md', hover = false }
   return (
     <div
       className={[
-        'bg-white rounded-2xl border border-slate-100 shadow-card',
+        'bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-card transition-colors duration-200',
         hover && 'transition-all duration-200 hover:shadow-card-hover hover:-translate-y-0.5 cursor-pointer',
         paddingClass[padding],
         className,
@@ -51,8 +51,8 @@ export function KpiCard({ title, value, icon, iconBg = 'bg-sky-50', trend, trend
       <div className="flex items-start gap-2.5 md:gap-4">
         <div className={['p-2 md:p-3 rounded-xl flex-shrink-0', iconBg].join(' ')}>{icon}</div>
         <div className="flex-1 min-w-0">
-          <p className="text-[11px] md:text-xs font-semibold text-slate-400 uppercase tracking-wider truncate">{title}</p>
-          <p className="text-xl md:text-3xl font-bold text-slate-800 mt-0.5 md:mt-1 tracking-tight">{value}</p>
+          <p className="text-[11px] md:text-xs font-semibold text-slate-400 dark:text-slate-400 uppercase tracking-wider truncate">{title}</p>
+          <p className="text-xl md:text-3xl font-bold text-slate-800 dark:text-white mt-0.5 md:mt-1 tracking-tight">{value}</p>
           {trend && (
             <p
               className={[
@@ -63,7 +63,7 @@ export function KpiCard({ title, value, icon, iconBg = 'bg-sky-50', trend, trend
               {trendUp ? '↑' : '→'} {trend}
             </p>
           )}
-          {subtitle && <p className="text-[11px] md:text-xs text-slate-400 mt-0.5 truncate">{subtitle}</p>}
+          {subtitle && <p className="text-[11px] md:text-xs text-slate-400 dark:text-slate-500 mt-0.5 truncate">{subtitle}</p>}
         </div>
       </div>
     </Card>

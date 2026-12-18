@@ -137,7 +137,7 @@ export default function Buses() {
       key: 'bus_number',
       header: 'Bus Number',
       className: 'whitespace-nowrap',
-      render: (b) => <span className="font-semibold text-slate-800">{b.bus_number}</span>,
+      render: (b) => <span className="font-semibold text-slate-800 dark:text-slate-100">{b.bus_number}</span>,
     },
     {
       key: 'driver_name',
@@ -160,13 +160,13 @@ export default function Buses() {
       key: 'route_name',
       header: 'Assigned Route',
       className: 'whitespace-nowrap',
-      render: (b) => b.route_name || <span className="text-slate-400 italic">None</span>,
+      render: (b) => b.route_name || <span className="text-slate-400 dark:text-slate-500 italic">None</span>,
     },
     {
       key: 'driver_username',
       header: 'Driver Login',
       className: 'whitespace-nowrap',
-      render: (b) => b.driver_username || b.username || <span className="text-slate-400 italic">Not set</span>,
+      render: (b) => b.driver_username || b.username || <span className="text-slate-400 dark:text-slate-500 italic">Not set</span>,
     },
     {
       key: 'actions',
@@ -179,7 +179,7 @@ export default function Buses() {
             variant="ghost"
             onClick={() => openEdit(b)}
             aria-label="Edit bus"
-            className="text-slate-600 hover:text-sky-600"
+            className="text-slate-600 dark:text-slate-400 hover:text-sky-600 dark:hover:text-sky-400"
           >
             <Pencil size={15} />
           </Button>
@@ -188,7 +188,7 @@ export default function Buses() {
             variant="ghost"
             onClick={() => setDeleteTarget(b)}
             aria-label="Delete bus"
-            className="text-slate-600 hover:text-rose-600"
+            className="text-slate-600 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400"
           >
             <Trash2 size={15} />
           </Button>
@@ -202,8 +202,8 @@ export default function Buses() {
       {/* Desktop Header (md+) — unchanged */}
       <div className="hidden md:flex sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-800 tracking-tight">Bus Fleet Management</h1>
-          <p className="text-sm text-slate-500 mt-1">
+          <h1 className="text-2xl font-bold text-slate-800 dark:text-slate-100 tracking-tight">Bus Fleet Management</h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
             Register transport vehicles, assign drivers, and manage route allocations.
           </p>
         </div>
@@ -242,31 +242,31 @@ export default function Buses() {
             <LoadingSpinner size="lg" />
           </div>
         ) : buses.length === 0 ? (
-          <div className="bg-white rounded-xl border border-slate-200 p-8 text-center text-sm text-slate-400">
+          <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-8 text-center text-sm text-slate-400 dark:text-slate-500">
             No buses found.
           </div>
         ) : (
           buses.map((b) => (
             <div
               key={b.id || b.bus_id}
-              className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm space-y-2.5 active:scale-[0.99] transition-transform"
+              className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-sm space-y-2.5 active:scale-[0.99] transition-transform"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <h3 className="font-bold text-sm text-slate-800 truncate">🚌 {b.bus_number}</h3>
-                  <p className="text-xs text-slate-500 truncate mt-0.5">
-                    Route: <span className="font-medium text-slate-700">{b.route_name || 'Unassigned'}</span>
+                  <h3 className="font-bold text-sm text-slate-800 dark:text-slate-100 truncate">🚌 {b.bus_number}</h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                    Route: <span className="font-medium text-slate-700 dark:text-slate-200">{b.route_name || 'Unassigned'}</span>
                   </p>
                 </div>
-                <span className="text-[11px] font-semibold bg-slate-100 text-slate-600 px-2.5 py-0.5 rounded-full whitespace-nowrap shrink-0">
+                <span className="text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-2.5 py-0.5 rounded-full whitespace-nowrap shrink-0">
                   {b.capacity} seats
                 </span>
               </div>
 
-              <div className="flex items-center justify-between gap-2 text-xs text-slate-600 pt-1.5 border-t border-slate-100">
+              <div className="flex items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-300 pt-1.5 border-t border-slate-100 dark:border-slate-800">
                 <div className="min-w-0">
-                  <p className="font-medium text-slate-700 truncate">{b.driver_name}</p>
-                  <a href={`tel:${b.driver_phone}`} className="text-sky-600 font-medium">
+                  <p className="font-medium text-slate-700 dark:text-slate-200 truncate">{b.driver_name}</p>
+                  <a href={`tel:${b.driver_phone}`} className="text-sky-600 dark:text-sky-400 font-medium">
                     📞 {b.driver_phone}
                   </a>
                 </div>
@@ -284,7 +284,7 @@ export default function Buses() {
                     size="sm"
                     variant="ghost"
                     onClick={() => setDeleteTarget(b)}
-                    className="min-h-[40px] px-2.5 text-rose-600 hover:bg-rose-50"
+                    className="min-h-[40px] px-2.5 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50"
                     aria-label="Delete bus"
                   >
                     <Trash2 size={14} />
@@ -347,9 +347,9 @@ export default function Buses() {
               error={formErrors.capacity}
             />
             <div className="space-y-1.5">
-              <label className="block text-sm font-medium text-slate-700">Assigned Route</label>
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-200">Assigned Route</label>
               <select
-                className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 border border-slate-300 rounded-lg text-base sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sky-500"
+                className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-base sm:text-sm bg-white dark:bg-slate-800/80 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500"
                 value={form.route_id || ''}
                 onChange={(e) =>
                   setForm({ ...form, route_id: e.target.value ? parseInt(e.target.value) : null })
@@ -365,8 +365,8 @@ export default function Buses() {
             </div>
           </div>
 
-          <div className="border-t border-slate-200 pt-4 mt-2">
-            <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">
+          <div className="border-t border-slate-200 dark:border-slate-800 pt-4 mt-2">
+            <h4 className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-3">
               Driver Login Credentials (Optional)
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -386,7 +386,7 @@ export default function Buses() {
             </div>
           </div>
 
-          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 sm:gap-3 pt-4 border-t border-slate-200">
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 sm:gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
             <Button type="button" variant="ghost" onClick={closeModal} className="w-full sm:w-auto">
               Cancel
             </Button>
@@ -407,9 +407,9 @@ export default function Buses() {
         onClose={() => setDeleteTarget(null)}
         title="Confirm Delete"
       >
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-slate-600 dark:text-slate-300">
           Are you sure you want to delete bus{' '}
-          <strong className="text-slate-800">{deleteTarget?.bus_number}</strong>?
+          <strong className="text-slate-800 dark:text-slate-100">{deleteTarget?.bus_number}</strong>?
           This action cannot be undone.
         </p>
         <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 sm:gap-3 mt-6">

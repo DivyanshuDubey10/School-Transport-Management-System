@@ -15,14 +15,14 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         {label && (
           <label
             htmlFor={inputId}
-            className="text-sm font-medium text-slate-700"
+            className="text-sm font-medium text-slate-700 dark:text-slate-300"
           >
             {label}
           </label>
         )}
         <div className="relative">
           {leftIcon && (
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500">
               {leftIcon}
             </span>
           )}
@@ -30,11 +30,11 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             ref={ref}
             id={inputId}
             className={[
-              'w-full min-h-[44px] sm:min-h-0 rounded-lg border bg-white px-3 py-2 text-base sm:text-sm text-slate-800 placeholder:text-slate-400 transition-all duration-150',
+              'w-full min-h-[44px] sm:min-h-0 rounded-lg border bg-white dark:bg-slate-800/90 px-3 py-2 text-base sm:text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-all duration-150',
               'focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent',
               error
                 ? 'border-danger focus:border-danger focus:ring-danger/30'
-                : 'border-slate-200 hover:border-slate-300',
+                : 'border-slate-200 hover:border-slate-300 dark:border-slate-700 dark:hover:border-slate-600',
               leftIcon ? 'pl-9' : '',
               rightIcon ? 'pr-9' : '',
               className,
@@ -42,7 +42,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             {...rest}
           />
           {rightIcon && (
-            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400">
+            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500">
               {rightIcon}
             </span>
           )}

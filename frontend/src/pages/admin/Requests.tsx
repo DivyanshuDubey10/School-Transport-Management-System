@@ -69,8 +69,8 @@ export default function Requests() {
       header: 'Student',
       render: (r) => (
         <div>
-          <span className="font-semibold text-slate-800">{r.student_name}</span>
-          <span className="block text-xs text-slate-500">Class {r.student_class || r.class_name}</span>
+          <span className="font-semibold text-slate-800 dark:text-slate-100">{r.student_name}</span>
+          <span className="block text-xs text-slate-500 dark:text-slate-400">Class {r.student_class || r.class_name}</span>
         </div>
       ),
     },
@@ -84,7 +84,7 @@ export default function Requests() {
       header: 'Requested Pickup Stop',
       className: 'whitespace-nowrap',
       render: (r) => (
-        <span className="inline-flex items-center gap-1.5 font-medium bg-sky-50 text-sky-700 px-2.5 py-1 rounded-md text-xs whitespace-nowrap">
+        <span className="inline-flex items-center gap-1.5 font-medium bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 px-2.5 py-1 rounded-md text-xs whitespace-nowrap">
           <MapPin size={13} className="shrink-0" />
           {r.requested_pickup_point}
         </span>
@@ -129,8 +129,8 @@ export default function Requests() {
     <div className="space-y-4 md:space-y-6">
       {/* Desktop Header (md+) — unchanged */}
       <div className="hidden md:block">
-        <h1 className="text-2xl font-bold text-slate-800 tracking-tight">Transport Change Requests</h1>
-        <p className="text-sm text-slate-500 mt-1">
+        <h1 className="text-2xl font-bold text-slate-800 dark:text-slate-100 tracking-tight">Transport Change Requests</h1>
+        <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
           Review pickup point changes submitted by parents and reassign student routes.
         </p>
       </div>
@@ -141,12 +141,12 @@ export default function Requests() {
           <LoadingSpinner size="lg" />
         </div>
       ) : requests.length === 0 ? (
-        <div className="bg-white rounded-xl border border-slate-200 p-10 md:p-12 text-center">
-          <div className="w-12 h-12 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto mb-3">
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-10 md:p-12 text-center">
+          <div className="w-12 h-12 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto mb-3">
             <CheckCircle size={24} />
           </div>
-          <h3 className="text-base font-semibold text-slate-800">All caught up!</h3>
-          <p className="text-sm text-slate-500 mt-1">There are no pending transport change requests.</p>
+          <h3 className="text-base font-semibold text-slate-800 dark:text-slate-100">All caught up!</h3>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">There are no pending transport change requests.</p>
         </div>
       ) : (
         <>
@@ -155,12 +155,12 @@ export default function Requests() {
             {requests.map((r) => (
               <div
                 key={r.id || r.request_id}
-                className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm space-y-3"
+                className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-sm space-y-3"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <h3 className="font-bold text-sm text-slate-800 truncate">{r.student_name}</h3>
-                    <p className="text-xs text-slate-500 mt-0.5">
+                    <h3 className="font-bold text-sm text-slate-800 dark:text-slate-100 truncate">{r.student_name}</h3>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                       Class {r.student_class || r.class_name} • Parent: {r.parent_name}
                     </p>
                   </div>
@@ -169,12 +169,12 @@ export default function Requests() {
                   </Badge>
                 </div>
 
-                <div className="inline-flex items-center gap-1.5 font-medium bg-sky-50 text-sky-700 px-2.5 py-1.5 rounded-lg text-xs max-w-full">
+                <div className="inline-flex items-center gap-1.5 font-medium bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 px-2.5 py-1.5 rounded-lg text-xs max-w-full">
                   <MapPin size={13} className="shrink-0" />
                   <span className="truncate">{r.requested_pickup_point}</span>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 pt-1 border-t border-slate-100">
+                <div className="grid grid-cols-2 gap-2 pt-1 border-t border-slate-100 dark:border-slate-800">
                   <Button
                     size="sm"
                     variant="primary"
@@ -212,25 +212,25 @@ export default function Requests() {
         title="Approve Transport Change"
       >
         <div className="space-y-4">
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-slate-600 dark:text-slate-300">
             You are approving a new pickup point for{' '}
-            <strong className="text-slate-800">{approveTarget?.student_name}</strong>.
+            <strong className="text-slate-800 dark:text-slate-100">{approveTarget?.student_name}</strong>.
           </p>
 
           <div className="space-y-1.5">
-            <label className="block text-sm font-medium text-slate-700">Confirmed Pickup Point</label>
+            <label className="block text-sm font-medium text-slate-700 dark:text-slate-200">Confirmed Pickup Point</label>
             <input
               type="text"
-              className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 border border-slate-300 rounded-lg text-base sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sky-500"
+              className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-base sm:text-sm bg-white dark:bg-slate-800/80 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500"
               value={customPickup}
               onChange={(e) => setCustomPickup(e.target.value)}
             />
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-sm font-medium text-slate-700">Assign New Route</label>
+            <label className="block text-sm font-medium text-slate-700 dark:text-slate-200">Assign New Route</label>
             <select
-              className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 border border-slate-300 rounded-lg text-base sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sky-500"
+              className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg text-base sm:text-sm bg-white dark:bg-slate-800/80 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500"
               value={selectedRouteId}
               onChange={(e) => setSelectedRouteId(parseInt(e.target.value))}
             >
@@ -242,7 +242,7 @@ export default function Requests() {
             </select>
           </div>
 
-          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 sm:gap-3 pt-4 border-t border-slate-200">
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 sm:gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
             <Button variant="ghost" onClick={() => setApproveTarget(null)} className="w-full sm:w-auto">
               Cancel
             </Button>
@@ -270,9 +270,9 @@ export default function Requests() {
         onClose={() => setRejectTarget(null)}
         title="Reject Transport Request"
       >
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-slate-600 dark:text-slate-300">
           Are you sure you want to reject the transport change request for{' '}
-          <strong className="text-slate-800">{rejectTarget?.student_name}</strong>?
+          <strong className="text-slate-800 dark:text-slate-100">{rejectTarget?.student_name}</strong>?
         </p>
         <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 sm:gap-3 mt-6">
           <Button variant="ghost" onClick={() => setRejectTarget(null)} className="w-full sm:w-auto">

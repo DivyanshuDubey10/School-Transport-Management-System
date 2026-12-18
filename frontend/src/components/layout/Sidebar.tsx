@@ -36,7 +36,7 @@ export function Sidebar({ navItems, role }: SidebarProps) {
   return (
     <aside
       aria-label="Primary navigation"
-      className="hidden lg:flex sidebar-scroll fixed top-0 left-0 h-full w-60 bg-sidebar flex-col z-30 overflow-y-auto shadow-sidebar"
+      className="hidden lg:flex sidebar-scroll fixed top-0 left-0 h-full w-60 bg-sidebar dark:bg-[#070B14] border-r border-transparent dark:border-slate-800/80 flex-col z-30 overflow-y-auto shadow-sidebar transition-colors duration-200"
     >
       {/* Brand */}
       <div className="px-5 py-5 border-b border-white/5">

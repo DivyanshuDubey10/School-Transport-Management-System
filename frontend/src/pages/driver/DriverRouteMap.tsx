@@ -374,15 +374,15 @@ export default function DriverRouteMap() {
         </div>
 
         {showMobileGpsNote && (
-          <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl flex items-start gap-2.5 text-amber-900 text-xs">
-            <AlertTriangle className="text-amber-600 shrink-0 mt-0.5" size={14} />
+          <div className="p-3 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl flex items-start gap-2.5 text-amber-900 dark:text-amber-200 text-xs">
+            <AlertTriangle className="text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" size={14} />
             <p>
               <b>Foreground Web Tracking:</b> Browser-based GPS updates only while this screen and browser tab stay active and unlocked. Locking your phone or switching apps pauses updates until a dedicated background native app is used.
             </p>
           </div>
         )}
 
-        <div className="grid grid-cols-2 gap-1 p-1 bg-slate-200/75 rounded-xl" role="tablist">
+        <div className="grid grid-cols-2 gap-1 p-1 bg-slate-200/75 dark:bg-slate-800/90 rounded-xl" role="tablist">
           <button
             type="button"
             role="tab"
@@ -390,7 +390,9 @@ export default function DriverRouteMap() {
             onClick={() => setMobileTab('map')}
             className={[
               'min-h-[40px] rounded-lg text-xs font-semibold transition-all active:scale-[0.98]',
-              mobileTab === 'map' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500',
+              mobileTab === 'map'
+                ? 'bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 shadow-sm'
+                : 'text-slate-500 dark:text-slate-400',
             ].join(' ')}
           >
             Live Map
@@ -402,7 +404,9 @@ export default function DriverRouteMap() {
             onClick={() => setMobileTab('stops')}
             className={[
               'min-h-[40px] rounded-lg text-xs font-semibold transition-all active:scale-[0.98]',
-              mobileTab === 'stops' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500',
+              mobileTab === 'stops'
+                ? 'bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 shadow-sm'
+                : 'text-slate-500 dark:text-slate-400',
             ].join(' ')}
           >
             Stops ({stopGroups.length})
@@ -412,23 +416,23 @@ export default function DriverRouteMap() {
 
       {/* GPS Error Alert */}
       {gpsError && (
-        <div className="p-4 bg-rose-50 border border-rose-200 rounded-xl flex items-start gap-3 text-rose-800 text-sm">
-          <AlertTriangle className="text-rose-600 shrink-0 mt-0.5" size={18} />
+        <div className="p-4 bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 rounded-xl flex items-start gap-3 text-rose-800 dark:text-rose-200 text-sm">
+          <AlertTriangle className="text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" size={18} />
           <div className="flex-1">
             <p className="font-semibold">GPS Tracking Blocked</p>
-            <p className="text-xs text-rose-700 mt-0.5">{gpsError}</p>
+            <p className="text-xs text-rose-700 dark:text-rose-300 mt-0.5">{gpsError}</p>
           </div>
         </div>
       )}
 
       {/* Trip Completed Summary */}
       {tripSummary && (
-        <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-xl flex flex-wrap items-center justify-between gap-3 text-emerald-900 text-sm">
+        <div className="p-4 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 rounded-xl flex flex-wrap items-center justify-between gap-3 text-emerald-900 dark:text-emerald-200 text-sm">
           <div className="flex items-center gap-3 min-w-0">
-            <Activity className="text-emerald-600 shrink-0" size={20} />
+            <Activity className="text-emerald-600 dark:text-emerald-400 shrink-0" size={20} />
             <div className="min-w-0">
               <p className="font-bold">Trip Completed</p>
-              <p className="text-xs text-emerald-700">
+              <p className="text-xs text-emerald-700 dark:text-emerald-300">
                 Total Distance: <b>{tripSummary.distance_km.toFixed(2)} km</b> • Telemetry Records: <b>{tripSummary.total_events}</b>
               </p>
             </div>
@@ -445,16 +449,16 @@ export default function DriverRouteMap() {
         <div
           className={[
             mobileTab === 'map' ? 'block' : 'hidden',
-            'lg:block lg:col-span-3 min-w-0 bg-white p-2.5 lg:p-4 rounded-2xl border border-slate-100 shadow-card',
+            'lg:block lg:col-span-3 min-w-0 bg-white dark:bg-slate-900 p-2.5 lg:p-4 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-card transition-colors duration-200',
           ].join(' ')}
         >
           <div className="hidden lg:flex flex-wrap items-center justify-between gap-2 mb-3 px-1">
             <div className="flex items-center gap-2">
               <Navigation size={18} className="text-sky-500 shrink-0" />
-              <h2 className="text-sm font-bold text-slate-800">Live GPS Map</h2>
+              <h2 className="text-sm font-bold text-slate-800 dark:text-slate-100">Live GPS Map</h2>
             </div>
             {isTripActive && (
-              <span className="text-xs font-semibold text-emerald-600 flex items-center gap-1.5">
+              <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
                 <span className="h-2 w-2 rounded-full bg-emerald-500 pulse-dot" />
                 Live Tracking Active
               </span>
@@ -524,39 +528,39 @@ export default function DriverRouteMap() {
           </div>
         </div>
 
-        {/* Desktop Telemetry Stat Cards (lg+) — unchanged */}
+        {/* Desktop Telemetry Stat Cards (lg+) */}
         <div className="hidden lg:block space-y-3 min-w-0">
-          <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-card">
+          <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-card">
             <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">
               Speed & Next Stop
             </span>
             <div className="mt-2 flex items-baseline gap-2">
-              <span className="text-3xl font-extrabold text-slate-800">
+              <span className="text-3xl font-extrabold text-slate-800 dark:text-slate-100">
                 {Math.round(tracking?.speed || 0)}
               </span>
               <span className="text-xs font-semibold text-slate-400">km/h</span>
             </div>
-            <div className="mt-3 pt-3 border-t border-slate-100 text-xs text-slate-600 flex flex-wrap items-start justify-between gap-2">
+            <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300 flex flex-wrap items-start justify-between gap-2">
               <span className="shrink-0">Next Designated Stop:</span>
-              <b className="text-slate-800 text-right break-words min-w-0">
+              <b className="text-slate-800 dark:text-slate-100 text-right break-words min-w-0">
                 {tracking?.next_stop || 'Main Campus'}
               </b>
             </div>
           </div>
 
-          <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-card">
+          <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-card">
             <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">
               Total Students Assigned
             </span>
             <div className="mt-2 flex items-baseline gap-2">
-              <span className="text-3xl font-extrabold text-sky-600">
+              <span className="text-3xl font-extrabold text-sky-600 dark:text-sky-400">
                 {students.length}
               </span>
               <span className="text-xs font-semibold text-slate-400">on this route</span>
             </div>
-            <div className="mt-3 pt-3 border-t border-slate-100 text-xs text-slate-600 flex items-center justify-between gap-2">
+            <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300 flex items-center justify-between gap-2">
               <span>Pickup Locations:</span>
-              <b className="text-slate-800">{stopGroups.length} stops</b>
+              <b className="text-slate-800 dark:text-slate-100">{stopGroups.length} stops</b>
             </div>
           </div>
         </div>
@@ -566,20 +570,20 @@ export default function DriverRouteMap() {
       <div
         className={[
           mobileTab === 'stops' ? 'block' : 'hidden',
-          'lg:block bg-white p-4 sm:p-6 rounded-2xl border border-slate-100 shadow-card space-y-4',
+          'lg:block bg-white dark:bg-slate-900 p-4 sm:p-6 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-card space-y-4 transition-colors duration-200',
         ].join(' ')}
       >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
           <div>
-            <h2 className="text-base font-bold text-slate-800 flex items-center gap-2">
+            <h2 className="text-base font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
               <MapPin size={18} className="text-amber-500 shrink-0" />
               Route Pickup Manifest
             </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               Pickup stops ordered by designated student locations.
             </p>
           </div>
-          <span className="self-start sm:self-auto text-xs font-semibold bg-slate-100 text-slate-600 px-3 py-1 rounded-lg whitespace-nowrap">
+          <span className="self-start sm:self-auto text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-3 py-1 rounded-lg whitespace-nowrap">
             {stopGroups.length} Stops Total
           </span>
         </div>
@@ -597,18 +601,18 @@ export default function DriverRouteMap() {
             {stopGroups.map((group, idx) => (
               <div
                 key={group.stopName}
-                className="p-4 rounded-xl border border-slate-100 bg-slate-50/50 hover:bg-slate-50 transition-colors space-y-3 min-w-0"
+                className="p-4 rounded-xl border border-slate-100 dark:border-slate-700/80 bg-slate-50/50 dark:bg-slate-800/50 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors space-y-3 min-w-0"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0 flex-1">
-                    <span className="h-6 w-6 rounded-full bg-sky-100 text-sky-700 text-xs font-bold flex items-center justify-center shrink-0">
+                    <span className="h-6 w-6 rounded-full bg-sky-100 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300 text-xs font-bold flex items-center justify-center shrink-0">
                       {idx + 1}
                     </span>
-                    <h3 className="font-bold text-sm text-slate-800 break-words min-w-0">
+                    <h3 className="font-bold text-sm text-slate-800 dark:text-slate-100 break-words min-w-0">
                       {group.stopName}
                     </h3>
                   </div>
-                  <span className="text-xs font-semibold text-slate-500 bg-white px-2 py-0.5 rounded border border-slate-200 whitespace-nowrap shrink-0">
+                  <span className="text-xs font-semibold text-slate-500 dark:text-slate-300 bg-white dark:bg-slate-900 px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 whitespace-nowrap shrink-0">
                     {group.students.length} {group.students.length === 1 ? 'student' : 'students'}
                   </span>
                 </div>
@@ -617,16 +621,16 @@ export default function DriverRouteMap() {
                   {group.students.map((student) => (
                     <div
                       key={student.student_id}
-                      className="text-xs flex items-center justify-between gap-2 bg-white px-2.5 py-2 rounded-lg border border-slate-100"
+                      className="text-xs flex items-center justify-between gap-2 bg-white dark:bg-slate-900 px-2.5 py-2 rounded-lg border border-slate-100 dark:border-slate-700/80"
                     >
                       <div className="min-w-0">
-                        <p className="font-semibold text-slate-700 truncate">{student.student_name}</p>
+                        <p className="font-semibold text-slate-700 dark:text-slate-200 truncate">{student.student_name}</p>
                         <p className="text-[10px] text-slate-400">Class {student.student_class}</p>
                       </div>
                       {student.phone && (
                         <a
                           href={`tel:${student.phone}`}
-                          className="text-sky-600 hover:text-sky-700 min-h-[36px] min-w-[36px] sm:min-h-0 sm:min-w-0 p-1.5 flex items-center justify-center rounded-lg hover:bg-sky-50 shrink-0"
+                          className="text-sky-600 dark:text-sky-400 hover:text-sky-700 min-h-[36px] min-w-[36px] sm:min-h-0 sm:min-w-0 p-1.5 flex items-center justify-center rounded-lg hover:bg-sky-50 dark:hover:bg-sky-500/15 shrink-0"
                           title={`Call ${student.parent_name || 'parent'}`}
                           aria-label={`Call ${student.parent_name || 'parent'}`}
                         >
