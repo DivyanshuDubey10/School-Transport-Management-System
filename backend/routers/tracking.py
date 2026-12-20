@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel, Field
 import security
 from middleware.auth_middleware import get_current_user, get_school_id
+from middleware.rate_limiter import check_rate_limit
 from dal import db_dal
 
 router = APIRouter(prefix="/tracking", tags=["Live Tracking"])
@@ -191,6 +192,14 @@ def ingest_telemetry_event(
             detail="Only drivers and administrators can send telemetry events.",
         )
 
+    check_rate_limit(
+        f"telemetry:{school_id}:{payload.bus_id}",
+        max_requests=120,
+        window_seconds=60,
+        block_duration_seconds=30,
+        detail_message="Too many telemetry updates. Please slow down and try again.",
+    )
+
     try:
         event_dict = payload.dict()
         if event_dict.get("trip_sequence") is None:
@@ -239,6 +248,14 @@ def update_bus_location_compat(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only drivers and administrators can broadcast bus locations.",
         )
+
+    check_rate_limit(
+        f"telemetry:{school_id}:{payload.bus_id}",
+        max_requests=120,
+        window_seconds=60,
+        block_duration_seconds=30,
+        detail_message="Too many location updates. Please slow down and try again.",
+    )
 
     # Validate bus existence and tenant ownership before writing any location state
     bus_row = db_dal.get_bus_by_id(payload.bus_id, school_id=school_id)

@@ -431,6 +431,11 @@ class DAL:
         )
         return cursor.fetchone() is not None
 
+    @staticmethod
+    def _escape_like(value: str) -> str:
+        """Escapes LIKE/ILIKE wildcard characters so user searches match literally."""
+        return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
     # --- Dashboard Stats ---
     def get_dashboard_stats(self, school_id: int) -> Dict[str, Any]:
         school_id = self._require_school_id(school_id)
@@ -559,8 +564,9 @@ class DAL:
             '''
             params: List[Any] = [school_id]
             if search_query:
-                query += " AND (s.student_name ILIKE %s OR s.student_class ILIKE %s)"
-                params.extend([f"%{search_query}%", f"%{search_query}%"])
+                like_term = f"%{self._escape_like(search_query)}%"
+                query += r" AND (s.student_name ILIKE %s ESCAPE '\' OR s.student_class ILIKE %s ESCAPE '\')"
+                params.extend([like_term, like_term])
             query += " ORDER BY s.student_id ASC"
             cursor.execute(query, tuple(params))
             return cursor.fetchall()
@@ -896,8 +902,9 @@ class DAL:
             query = "SELECT parent_id, parent_name, phone, address, pickup_point, username, password FROM parent WHERE school_id = %s"
             params: List[Any] = [school_id]
             if search_query:
-                query += " AND (parent_name ILIKE %s OR username ILIKE %s OR phone ILIKE %s)"
-                params.extend([f"%{search_query}%", f"%{search_query}%", f"%{search_query}%"])
+                like_term = f"%{self._escape_like(search_query)}%"
+                query += r" AND (parent_name ILIKE %s ESCAPE '\' OR username ILIKE %s ESCAPE '\' OR phone ILIKE %s ESCAPE '\')"
+                params.extend([like_term, like_term, like_term])
             query += " ORDER BY parent_id ASC"
             cursor.execute(query, tuple(params))
             return cursor.fetchall()
@@ -1026,8 +1033,9 @@ class DAL:
             )
             params: List[Any] = [school_id]
             if search_query:
-                query += " AND (b.bus_number ILIKE %s OR b.driver_name ILIKE %s OR r.route_name ILIKE %s)"
-                params.extend([f"%{search_query}%", f"%{search_query}%", f"%{search_query}%"])
+                like_term = f"%{self._escape_like(search_query)}%"
+                query += r" AND (b.bus_number ILIKE %s ESCAPE '\' OR b.driver_name ILIKE %s ESCAPE '\' OR r.route_name ILIKE %s ESCAPE '\')"
+                params.extend([like_term, like_term, like_term])
             query += " ORDER BY b.bus_id ASC"
             cursor.execute(query, tuple(params))
             return cursor.fetchall()
@@ -1206,8 +1214,9 @@ class DAL:
             query = "SELECT route_id, route_name FROM route WHERE school_id = %s"
             params: List[Any] = [school_id]
             if search_query:
-                query += " AND route_name ILIKE %s"
-                params.append(f"%{search_query}%")
+                like_term = f"%{self._escape_like(search_query)}%"
+                query += r" AND route_name ILIKE %s ESCAPE '\'"
+                params.append(like_term)
             query += " ORDER BY route_id ASC"
             cursor.execute(query, tuple(params))
             return cursor.fetchall()
@@ -1394,8 +1403,9 @@ class DAL:
             '''
             params: List[Any] = [school_id]
             if search_query:
-                query += " AND (s.student_name ILIKE %s OR b.bus_number ILIKE %s)"
-                params.extend([f"%{search_query}%", f"%{search_query}%"])
+                like_term = f"%{self._escape_like(search_query)}%"
+                query += r" AND (s.student_name ILIKE %s ESCAPE '\' OR b.bus_number ILIKE %s ESCAPE '\')"
+                params.extend([like_term, like_term])
             query += " ORDER BY a.date DESC"
             cursor.execute(query, tuple(params))
             return cursor.fetchall()

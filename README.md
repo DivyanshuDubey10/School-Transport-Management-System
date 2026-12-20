@@ -1,4 +1,6 @@
-# NeoYatra — Multi-Tenant School Transport Management System
+# NeoYatra — Multi-Tenant School Transport Management System (v1.0.0)
+
+[![NeoYatra CI](https://github.com/DivyanshuDubey10/School-Transport-Management-System/actions/workflows/ci.yml/badge.svg)](https://github.com/DivyanshuDubey10/School-Transport-Management-System/actions/workflows/ci.yml)
 
 A full-stack multi-tenant web application built to manage school bus transport, student routes, daily attendance, pickup change requests, and live GPS bus tracking.
 
@@ -13,7 +15,7 @@ Built with **React 18 + TypeScript + Vite** for the frontend and **FastAPI + Pos
   - **Admin Portal**: manage students, parents, buses, routes, pickup requests, dashboard KPIs, fleet map, and user password resets.
   - **Parent Portal**: view assigned child transport details, fee status, attendance history, live bus tracking map, and submit pickup change requests.
   - **Driver Portal**: view assigned bus students, mark daily Present/Absent attendance, start/stop trips, and broadcast live GPS telemetry.
-- Security controls: `bcrypt` password hashing (12 rounds), HS256 JWT bearer tokens, rate limiting & account lockout, fail-closed tenant verification, and SHA-256 single-use password reset tokens.
+- Security controls: `bcrypt` password hashing (12 rounds), HS256 JWT bearer tokens via `PyJWT`, bounded global/auth/telemetry rate limiting & account lockout, 1 MB request body size cap, strict HTTP security headers & CSP (`script-src 'self'`), parameterized SQL with `ILIKE` wildcard escaping, fail-closed tenant verification, and SHA-256 single-use password reset tokens.
 
 ### 2. Live Bus Tracking (Leaflet + OpenStreetMap)
 - Uses OpenStreetMap + Leaflet (`LiveMap`) with HTML-escaped popups/markers.
@@ -28,10 +30,20 @@ Built with **React 18 + TypeScript + Vite** for the frontend and **FastAPI + Pos
 
 ---
 
+## v1.0.0 Scope
+
+- **Multi-Tenant Isolation:** Row-level `school_id` scoping in the DAL, composite foreign keys and unique constraints across tenant tables, and fail-closed JWT tenant validation.
+- **Database Migrations:** Base schema bootstrap plus Alembic revisions `0001`–`0005` (`school`, multi-tenant core tables, `route_stop` / `school_service_area`, `trips` / telemetry, and `retention_policy` / `audit_log`).
+- **Mobile-Native Dual-Mode UI:** Responsive app-like mobile layouts (`<lg` bottom navigation, segmented map/dashboard switchers, card lists, bottom-sheet modals) paired with full desktop layouts, plus Light/Dark mode with zero-flash pre-hydration (`/theme-init.js`).
+- **Security Hardening:** `PyJWT` (HS256 bearer auth), memory-bounded global/auth/telemetry rate limits, cached `/health` DB pings, trusted-proxy IP parsing opt-in, 1 MB body cap (including chunked streams), HTTP security headers & strict CSP (`vercel.json` + FastAPI middleware), and `ILIKE` wildcard escaping.
+- **CI Pipeline (`.github/workflows/ci.yml`):** 3 parallel GitHub Actions jobs — `backend-tests` (Python 3.12 + Postgres 16 + Alembic head check + `pytest`), `frontend-build` (Node 20 + `tsc`/`vite build` + demo-string bundle guard), and `dependency-audit` (`pip-audit` + `npm audit`).
+
+---
+
 ## Tech Stack & Database Schema
 
 - **Frontend**: React 18, TypeScript, Vite, Tailwind CSS, Leaflet, TanStack Query, Recharts, Lucide Icons, Axios (`/api/v1`).
-- **Backend**: Python 3, FastAPI, Uvicorn, Alembic + SQLAlchemy (migrations), `psycopg2` (`ThreadedConnectionPool` with `40001`/`40P01` concurrency retry), `python-jose` (JWT), `bcrypt`.
+- **Backend**: Python 3, FastAPI, Uvicorn, Alembic + SQLAlchemy (migrations), `psycopg2` (`ThreadedConnectionPool` with `40001`/`40P01` concurrency retry), `PyJWT` (JWT), `bcrypt`.
 - **PostgreSQL Schema (16 application tables via base init + Alembic `0001`–`0005`, plus `alembic_version`)**:
   - Core tenant & operations (9): `school`, `admin`, `parent`, `route`, `bus`, `student`, `attendance`, `transport_change_request`, `user_settings`
   - Geospatial & live tracking (5): `route_stop`, `school_service_area`, `trips`, `bus_telemetry_events`, `bus_live_location`
@@ -127,6 +139,8 @@ Demo records are **never** seeded when `ENVIRONMENT=production`. In non-producti
 
 ## Running Tests
 
+`backend/tests/conftest.py` blocks remote database URLs from `backend/.env` by default (forcing loopback `DB_HOST` unless `ALLOW_REMOTE_TEST_DB=true` is explicitly set) and resets in-memory rate-limit and `/health` caches around every test.
+
 ```powershell
 $env:PYTHONPATH="backend"
 pytest -v --tb=short
@@ -137,3 +151,14 @@ Production build check for the frontend:
 cd frontend
 npm run build
 ```
+
+---
+
+## Known Limitations (v1.0)
+
+- **Foreground-Only Browser GPS:** Driver live tracking uses `navigator.geolocation.watchPosition` and may pause when the browser tab is backgrounded or the phone screen is locked.
+- **Password Reset Email Delivery Not Wired:** `/forgot-password` generates and hashes reset tokens securely, but outbound email delivery is not configured yet (users currently request resets via their school administrator).
+- **Schema-Only Stop Geofencing:** `route_stop` radius metadata exists in the database schema (`0003`), while automated stop-arrival geofence alerts are not yet implemented.
+- **Single-Process In-Memory Rate Limiting:** Rate-limit buckets are memory-bounded per Python worker; deploy Redis-backed shared limits before scaling past one backend worker (and place a WAF/CDN such as Cloudflare in front of the API for volumetric DDoS protection).
+- **`localStorage` JWT Storage:** Bearer tokens are stored in `localStorage` (hardened with React escaping, `escapeHtml()` in Leaflet popups, and a strict `script-src 'self'` CSP, though `HttpOnly` cookies remain a stronger future option).
+- **Deferred Major Frontend Upgrades:** `semver` has been patched non-breakingly; clearing the remaining `npm audit` items requires planned major-version upgrades (`vite` 5 → 8 and `react-router-dom` 6 → 7).
