@@ -1,0 +1,139 @@
+name: NeoYatra CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  backend-tests:
+    name: Backend Tests (Python 3.12 + Postgres 16)
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: neoyatra
+          POSTGRES_PASSWORD: neoyatra_ci_pass
+          POSTGRES_DB: neoyatra_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U neoyatra -d neoyatra_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      ENVIRONMENT: test
+      JWT_SECRET: ci-test-secret-key-at-least-32-characters-long
+      ENABLE_DEMO_SEED: 'false'
+      DB_HOST: 127.0.0.1
+      DB_PORT: '5432'
+      DB_USER: neoyatra
+      DB_PASSWORD: neoyatra_ci_pass
+      DB_NAME: neoyatra_test
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install backend and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt pytest httpx
+
+      - name: Initialize fresh database and verify Alembic head
+        env:
+          DATABASE_URL: postgresql://neoyatra:neoyatra_ci_pass@127.0.0.1:5432/neoyatra_test
+        run: |
+          PYTHONPATH=backend python -c "import database; database.initialize_database()"
+          alembic_out="$(PYTHONPATH=backend alembic -c backend/alembic.ini current)"
+          echo "$alembic_out"
+          echo "$alembic_out" | grep -q "(head)"
+
+      # Note: DATABASE_URL is intentionally NOT set in this step so the four
+      # integration test modules (which switch DB_NAME to neoyatra_test_*)
+      # connect via DB_HOST/DB_PORT/DB_USER/DB_PASSWORD and stay isolated.
+      - name: Run pytest suite
+        run: PYTHONPATH=backend pytest -v --tb=short
+
+  frontend-build:
+    name: Frontend Build & Bundle Safety (Node 20)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm --prefix frontend ci
+
+      - name: Type-check and build frontend
+        run: npm --prefix frontend run build
+
+      - name: Verify no demo credentials or flags in production bundle
+        run: |
+          if grep -rnE 'admin123|parent123|driver123|Quick Demo|Live Demo|VITE_ENABLE_DEMO_LOGIN' frontend/dist/assets/*.js; then
+            echo "::error::Forbidden demo credentials or flags found in frontend/dist/assets/*.js"
+            exit 1
+          fi
+          echo "Bundle safety check passed: zero forbidden demo strings found."
+
+  dependency-audit:
+    name: Dependency Security Audit
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Audit backend Python dependencies (pip-audit)
+        run: |
+          python -m pip install --upgrade pip
+          pip install pip-audit
+          pip-audit -r backend/requirements.txt
+
+      - name: Set up Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      # Pre-existing advisories exist in frontend/package-lock.json (react-router-dom, vite/esbuild, semver);
+      # remove continue-on-error once those dependencies are upgraded.
+      - name: Audit frontend npm dependencies
+        continue-on-error: true
+        run: npm --prefix frontend audit --audit-level=high
