@@ -76,17 +76,17 @@ jobs:
         run: PYTHONPATH=backend pytest -v --tb=short
 
   frontend-build:
-    name: Frontend Build & Bundle Safety (Node 20)
+    name: Frontend Build & Bundle Safety (Node 22)
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Node 20
+      - name: Set up Node 22
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
@@ -125,15 +125,12 @@ jobs:
           pip install pip-audit
           pip-audit -r backend/requirements.txt
 
-      - name: Set up Node 20
+      - name: Set up Node 22
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
-      # Pre-existing advisories exist in frontend/package-lock.json (react-router-dom, vite/esbuild, semver);
-      # remove continue-on-error once those dependencies are upgraded.
       - name: Audit frontend npm dependencies
-        continue-on-error: true
         run: npm --prefix frontend audit --audit-level=high

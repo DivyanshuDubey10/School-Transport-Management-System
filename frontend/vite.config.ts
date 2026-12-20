@@ -7,14 +7,31 @@ export default defineConfig({
     port: 5173,
   },
   build: {
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        manualChunks: {
-          'vendor-react': ['react', 'react-dom', 'react-router-dom'],
-          'vendor-charts': ['recharts'],
-          'vendor-map': ['leaflet'],
-          'vendor-query': ['@tanstack/react-query', 'axios'],
-          'vendor-icons': ['lucide-react'],
+        codeSplitting: {
+          groups: [
+            {
+              name: 'vendor-react',
+              test: /[\\/]node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/,
+            },
+            {
+              name: 'vendor-charts',
+              test: /[\\/]node_modules[\\/]recharts[\\/]/,
+            },
+            {
+              name: 'vendor-map',
+              test: /[\\/]node_modules[\\/]leaflet[\\/]/,
+            },
+            {
+              name: 'vendor-query',
+              test: /[\\/]node_modules[\\/](@tanstack[\\/]react-query|axios)[\\/]/,
+            },
+            {
+              name: 'vendor-icons',
+              test: /[\\/]node_modules[\\/]lucide-react[\\/]/,
+            },
+          ],
         },
       },
     },
