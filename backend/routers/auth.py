@@ -9,7 +9,13 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 import security
 from dal import db_dal
 from middleware.auth_middleware import get_current_user, get_school_id, require_admin
-from middleware.rate_limiter import check_rate_limit, record_failed_login, clear_rate_limit, check_account_lockout
+from middleware.rate_limiter import (
+    check_rate_limit,
+    record_failed_login,
+    clear_rate_limit,
+    check_account_lockout,
+    get_client_ip,
+)
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
 
@@ -56,7 +62,7 @@ class ResetPasswordWithTokenRequest(BaseModel):
 
 
 def _get_client_ip(request: Request) -> str:
-    return request.client.host if request.client and request.client.host else "127.0.0.1"
+    return get_client_ip(request)
 
 
 def _get_valid_audit_ip(request: Request) -> Optional[str]:

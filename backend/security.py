@@ -5,7 +5,6 @@ import secrets
 import bcrypt
 from datetime import datetime, timedelta, timezone
 import jwt
-from jwt.exceptions import PyJWTError
 from typing import Optional, Tuple
 
 

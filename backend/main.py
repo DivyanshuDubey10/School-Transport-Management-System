@@ -1,9 +1,12 @@
 import os
 import sys
+import json
+import time
 import asyncio
 import logging
+import threading
 from contextlib import asynccontextmanager
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import urlparse
 from dotenv import load_dotenv
 
@@ -24,6 +27,7 @@ from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 import database
 from dal import db_dal
+from middleware.rate_limiter import consume_rate_limit, get_client_ip_from_scope
 from routers import auth, students, parents, buses, routes, attendance, dashboard, requests, tracking
 
 # ---------------------------------------------------------------------------
@@ -187,6 +191,193 @@ async def lifespan(application: FastAPI):
         await on_shutdown()
 
 
+_HEALTH_CACHE_LOCK = threading.Lock()
+_health_cache: Dict[str, Any] = {"ts": 0.0, "healthy": None, "connector": None}
+
+
+def reset_health_cache() -> None:
+    """Clears cached /health DB ping state (useful in tests)."""
+    with _HEALTH_CACHE_LOCK:
+        _health_cache["ts"] = 0.0
+        _health_cache["healthy"] = None
+        _health_cache["connector"] = None
+
+
+def _get_max_body_bytes() -> int:
+    try:
+        return max(1024, int(os.getenv("MAX_REQUEST_BODY_BYTES", "1048576")))
+    except (TypeError, ValueError):
+        return 1_048_576
+
+
+async def _send_json_error(send, status_code: int, detail: str, extra_headers: Optional[List[Tuple[bytes, bytes]]] = None) -> None:
+    body = json.dumps({"detail": detail}).encode("utf-8")
+    headers: List[Tuple[bytes, bytes]] = [
+        (b"content-type", b"application/json"),
+        (b"content-length", str(len(body)).encode("ascii")),
+    ]
+    if extra_headers:
+        headers.extend(extra_headers)
+    await send({"type": "http.response.start", "status": status_code, "headers": headers})
+    await send({"type": "http.response.body", "body": body})
+
+
+class _BodyTooLargeError(Exception):
+    pass
+
+
+class RequestBodySizeLimitMiddleware:
+    """Pure ASGI middleware enforcing a strict request body byte limit."""
+
+    def __init__(self, app, max_bytes: Optional[int] = None):
+        self.app = app
+        self.max_bytes = max_bytes
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        limit = self.max_bytes if self.max_bytes is not None else _get_max_body_bytes()
+        for k, v in scope.get("headers") or []:
+            if k.lower() == b"content-length":
+                try:
+                    content_length = int(v.decode("ascii").strip())
+                except (ValueError, UnicodeDecodeError):
+                    await _send_json_error(send, status.HTTP_400_BAD_REQUEST, "Invalid Content-Length header.")
+                    return
+                if content_length < 0:
+                    await _send_json_error(send, status.HTTP_400_BAD_REQUEST, "Invalid Content-Length header.")
+                    return
+                if content_length > limit:
+                    await _send_json_error(send, status.HTTP_413_CONTENT_TOO_LARGE, "Request payload too large.")
+                    return
+                break
+
+        total_bytes = 0
+        response_started = False
+
+        async def limited_receive():
+            nonlocal total_bytes
+            message = await receive()
+            if message.get("type") == "http.request":
+                total_bytes += len(message.get("body", b""))
+                if total_bytes > limit:
+                    raise _BodyTooLargeError()
+            return message
+
+        async def tracked_send(message):
+            nonlocal response_started
+            if message.get("type") == "http.response.start":
+                response_started = True
+            await send(message)
+
+        try:
+            await self.app(scope, limited_receive, tracked_send)
+        except _BodyTooLargeError:
+            if not response_started:
+                await _send_json_error(send, status.HTTP_413_CONTENT_TOO_LARGE, "Request payload too large.")
+
+
+class GlobalRateLimitMiddleware:
+    """Per-IP ASGI rate limiter protecting /api/v1/* and /health from floods."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        if os.getenv("ENABLE_GLOBAL_RATE_LIMIT", "true").strip().lower() != "true":
+            await self.app(scope, receive, send)
+            return
+
+        method = (scope.get("method") or "").upper()
+        path = scope.get("path") or ""
+        if method == "OPTIONS":
+            await self.app(scope, receive, send)
+            return
+
+        if path == "/health":
+            max_req, window_sec, bucket = 120, 60, "global_health"
+        elif path.startswith("/api/v1/"):
+            try:
+                max_req = max(10, int(os.getenv("GLOBAL_RATE_LIMIT_MAX", "300")))
+            except (TypeError, ValueError):
+                max_req = 300
+            try:
+                window_sec = max(10, int(os.getenv("GLOBAL_RATE_LIMIT_WINDOW", "60")))
+            except (TypeError, ValueError):
+                window_sec = 60
+            bucket = "global_api"
+        else:
+            await self.app(scope, receive, send)
+            return
+
+        client_ip = get_client_ip_from_scope(scope)
+        allowed, retry_after = consume_rate_limit(
+            f"{bucket}:{client_ip}",
+            max_requests=max_req,
+            window_seconds=window_sec,
+            block_duration_seconds=min(60, window_sec),
+        )
+        if not allowed:
+            await _send_json_error(
+                send,
+                status.HTTP_429_TOO_MANY_REQUESTS,
+                "Rate limit exceeded. Please slow down and try again.",
+                extra_headers=[(b"retry-after", str(retry_after).encode("ascii"))],
+            )
+            return
+
+        await self.app(scope, receive, send)
+
+
+class SecurityHeadersMiddleware:
+    """Attaches defensive HTTP security headers to every API response."""
+
+    def __init__(self, app, is_production: bool = False, docs_enabled: bool = False):
+        self.app = app
+        self.is_production = is_production
+        self.docs_enabled = docs_enabled
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        path = scope.get("path") or ""
+        skip_csp = self.docs_enabled and path in ("/docs", "/redoc", "/openapi.json", "/docs/oauth2-redirect")
+
+        async def send_with_headers(message):
+            if message.get("type") == "http.response.start":
+                headers = list(message.get("headers") or [])
+                existing = {k.lower() for k, _ in headers}
+
+                def set_header(name: bytes, value: bytes):
+                    if name.lower() not in existing:
+                        headers.append((name, value))
+                        existing.add(name.lower())
+
+                set_header(b"x-content-type-options", b"nosniff")
+                set_header(b"x-frame-options", b"DENY")
+                set_header(b"referrer-policy", b"strict-origin-when-cross-origin")
+                set_header(b"permissions-policy", b"geolocation=(self), microphone=(), camera=(), payment=(), usb=()")
+                set_header(b"cross-origin-opener-policy", b"same-origin")
+                set_header(b"x-xss-protection", b"0")
+                if not skip_csp:
+                    set_header(b"content-security-policy", b"default-src 'none'; frame-ancestors 'none'; base-uri 'none'")
+                if self.is_production:
+                    set_header(b"strict-transport-security", b"max-age=31536000; includeSubDomains")
+
+                message = {**message, "headers": headers}
+            await send(message)
+
+        await self.app(scope, receive, send_with_headers)
+
+
 def create_app(environment: Optional[str] = None) -> FastAPI:
     """Application factory configured with environment-aware docs, CORS, and canonical /api/v1 routes."""
     env = (environment if environment is not None else os.getenv("ENVIRONMENT", "development")).strip().lower()
@@ -203,12 +394,20 @@ def create_app(environment: Optional[str] = None) -> FastAPI:
     )
 
     allowed_origins = resolve_allowed_origins(env=env)
+    # Middleware executes outermost-first: SecurityHeaders -> CORS -> GlobalRateLimit -> BodyLimit -> App
+    application.add_middleware(RequestBodySizeLimitMiddleware)
+    application.add_middleware(GlobalRateLimitMiddleware)
     application.add_middleware(
         CORSMiddleware,
         allow_origins=allowed_origins,
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["Authorization", "Content-Type", "Accept", "Origin", "X-Requested-With"],
+    )
+    application.add_middleware(
+        SecurityHeadersMiddleware,
+        is_production=(env == "production"),
+        docs_enabled=docs_enabled,
     )
 
     application.add_exception_handler(Exception, global_unhandled_exception_handler)
@@ -231,11 +430,36 @@ def create_app(environment: Optional[str] = None) -> FastAPI:
 
     @application.get("/health", tags=["Health"])
     def health_check():
+        try:
+            cache_ttl = max(0.0, float(os.getenv("HEALTH_CHECK_CACHE_SECONDS", "5")))
+        except (TypeError, ValueError):
+            cache_ttl = 5.0
+
+        connector = database.connect_database
+        now = time.monotonic()
+        with _HEALTH_CACHE_LOCK:
+            if (
+                cache_ttl > 0
+                and _health_cache["healthy"] is not None
+                and _health_cache["connector"] is connector
+                and (now - _health_cache["ts"]) < cache_ttl
+            ):
+                is_healthy = bool(_health_cache["healthy"])
+                db_status = "connected" if is_healthy else "unhealthy"
+                return JSONResponse(
+                    status_code=status.HTTP_200_OK if is_healthy else status.HTTP_503_SERVICE_UNAVAILABLE,
+                    content={
+                        "status": "ok" if is_healthy else "degraded",
+                        "service": "NeoYatra API",
+                        "database": db_status,
+                    },
+                )
+
         db_status = "connected"
         conn = None
         cur = None
         try:
-            conn = database.connect_database()
+            conn = connector()
             cur = conn.cursor()
             cur.execute("SELECT 1;")
             cur.fetchone()
@@ -255,6 +479,11 @@ def create_app(environment: Optional[str] = None) -> FastAPI:
                     pass
 
         is_healthy = db_status == "connected"
+        with _HEALTH_CACHE_LOCK:
+            _health_cache["ts"] = time.monotonic()
+            _health_cache["healthy"] = is_healthy
+            _health_cache["connector"] = connector
+
         return JSONResponse(
             status_code=status.HTTP_200_OK if is_healthy else status.HTTP_503_SERVICE_UNAVAILABLE,
             content={
