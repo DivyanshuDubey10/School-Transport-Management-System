@@ -4,7 +4,8 @@ import ipaddress
 import secrets
 import bcrypt
 from datetime import datetime, timedelta, timezone
-from jose import JWTError, jwt
+import jwt
+from jwt.exceptions import PyJWTError
 from typing import Optional, Tuple
 
 
