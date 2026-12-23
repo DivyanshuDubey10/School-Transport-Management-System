@@ -10,6 +10,7 @@ import {
   stopTrip,
   type BusTrackingData
 } from '../../api/tracking'
+import { getErrorAwareRefetchInterval } from '../../api/polling'
 import { LiveMap } from '../../components/ui/LiveMap'
 import { Button } from '../../components/ui/Button'
 import { Badge } from '../../components/ui/Badge'
@@ -50,11 +51,13 @@ export default function DriverRouteMap() {
     queryFn: getDriverStudents,
   })
 
-  // 2. Fetch Live Tracking State with 3-second auto-refresh
+  // 2. Fetch Live Tracking State every 10 seconds (30s backoff on HTTP 429)
   const { data: tracking, refetch: refetchTracking } = useQuery({
     queryKey: ['driver-tracking', busId],
     queryFn: () => getBusTracking(busId),
-    refetchInterval: 3000,
+    retry: false,
+    refetchInterval: getErrorAwareRefetchInterval(10_000),
+    refetchIntervalInBackground: false,
   })
 
   waypointsRef.current = tracking?.waypoints ?? []

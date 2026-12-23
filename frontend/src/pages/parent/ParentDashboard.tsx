@@ -4,6 +4,7 @@ import { Bus, MapPin, Phone, User, CreditCard, Send, Navigation, Radio } from 'l
 import { getMyChildren, type Child } from '../../api/parents'
 import { createRequest } from '../../api/requests'
 import { getBusTracking, type BusTrackingData } from '../../api/tracking'
+import { getErrorAwareRefetchInterval } from '../../api/polling'
 import { Button } from '../../components/ui/Button'
 import { Modal } from '../../components/ui/Modal'
 import { Input } from '../../components/ui/Input'
@@ -33,13 +34,15 @@ export default function ParentDashboard() {
     queryFn: getMyChildren,
   })
 
-  // Live Bus Tracking Query (polled every 3s when modal is open for a child with an assigned bus)
+  // Live Bus Tracking Query (polled every 6s when modal is open; 30s backoff on HTTP 429)
   const activeBusId = trackingChild?.bus_id ?? null
   const { data: liveTracking } = useQuery<BusTrackingData>({
     queryKey: ['live-bus-tracking', activeBusId],
     queryFn: () => getBusTracking(activeBusId!),
     enabled: trackingChild !== null && activeBusId !== null,
-    refetchInterval: 3000,
+    retry: false,
+    refetchInterval: getErrorAwareRefetchInterval(6_000),
+    refetchIntervalInBackground: false,
   })
 
   const requestMut = useMutation({

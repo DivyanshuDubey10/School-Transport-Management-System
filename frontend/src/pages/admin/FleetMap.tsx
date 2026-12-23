@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Bus, Navigation, Phone, User, RefreshCw } from 'lucide-react'
 import { getFleetTracking, type BusTrackingData } from '../../api/tracking'
+import { getErrorAwareRefetchInterval } from '../../api/polling'
 import { LiveMap } from '../../components/ui/LiveMap'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
@@ -11,11 +12,13 @@ export default function FleetMap() {
   const [selectedBusId, setSelectedBusId] = useState<number | null>(null)
   const [mobileTab, setMobileTab] = useState<'map' | 'buses'>('map')
 
-  // Fetch all bus locations, refresh every 3 seconds
+  // Fetch all bus locations, refresh every 6 seconds (30s backoff on HTTP 429)
   const { data: fleet, isLoading, refetch, isFetching } = useQuery({
     queryKey: ['fleet-tracking'],
     queryFn: getFleetTracking,
-    refetchInterval: 3000,
+    retry: false,
+    refetchInterval: getErrorAwareRefetchInterval(6_000),
+    refetchIntervalInBackground: false,
   })
 
   const buses = fleet?.buses ?? []
